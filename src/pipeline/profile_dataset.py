@@ -152,7 +152,7 @@ def generate_profile(
 | `engagement_score` | {corr_matrix['engagement_score']['attendance_pct']} | {corr_matrix['engagement_score']['assessment_pct']} | {corr_matrix['engagement_score']['assignment_pct']} | 1.000 | {corr_matrix['engagement_score']['prior_performance_pct']} |
 | `prior_performance_pct` | {corr_matrix['prior_performance_pct']['attendance_pct']} | {corr_matrix['prior_performance_pct']['assessment_pct']} | {corr_matrix['prior_performance_pct']['assignment_pct']} | {corr_matrix['prior_performance_pct']['engagement_score']} | 1.000 |
 
-*Observations:* Modest positive inter-indicator correlations ($r \\approx 0.35 - 0.55$) mirror real educational environments where student aptitude and diligence influence coursework and attendance concurrently, while preventing multi-collinearity.
+*Observations:* Positive inter-indicator correlations ($r \\approx 0.37 - 0.64$) reflect the shared parametric latent factor structure ($A$ and $W$) configured in the synthetic generator, rather than empirical correlation observed in real student cohorts.
 
 ---
 
@@ -172,12 +172,12 @@ The baseline linear weighted formula was evaluated directly on the $1,800$-row T
 | **Actual High** | {baseline_leakage['confusion_matrix']['high']['low']} | {baseline_leakage['confusion_matrix']['high']['medium']} | {baseline_leakage['confusion_matrix']['high']['high']} | {sum(baseline_leakage['confusion_matrix']['high'].values())} | {baseline_leakage['per_class_recall']['high'] * 100:.1f}% |
 
 ### Why is Baseline Accuracy Not 100%?
-The baseline formula scores $\\approx 78.3\\%$ accuracy because real academic failure is non-linear:
-1. **Unproductive Cramming (Compensatory Illusion):** Students who spend excessive hours in the portal (`engagement_score >= 7.5`) but fail exam fundamentals (`assessment_pct < 45%`) are at high risk, but the linear baseline averages these numbers and falsely estimates them as `medium` risk.
-2. **Attendance Disengagement Spiral:** Attendance drops below $50\\%$ compound learning gaps non-linearly.
-3. **External Life Disruptions:** Injected life noise (illness, bereavement, financial hardship) shifts borderline students across thresholds in ways a fixed linear equation cannot capture.
+The baseline formula scores $\\approx 78.3\\%$ accuracy on synthetic labels because the benchmark label generator applies non-linear interaction penalties and additive noise:
+1. **Interaction Rule 1 (High Engagement / Low Assessment):** Synthetic profiles with high simulated engagement (`engagement_score >= 7.5`) paired with low assessment marks (`assessment_pct < 45%`) receive a $-14.0$ latent penalty that the linear baseline averages out.
+2. **Interaction Rule 2 (Low Attendance Penalty):** Synthetic records with `attendance_pct < 50%` receive a $-16.0$ latent penalty.
+3. **Additive Noise Term:** Zero-mean Gaussian noise ($\\eta \\sim \\mathcal{{N}}(0, 6)$) shifts boundary synthetic profiles across class thresholds in ways a fixed linear weighted sum cannot fit.
 
-This intentional design leaves genuine room for our Step 4 ADALINE neural classifier to demonstrate soft computing value.
+This intentional synthetic separation benchmark tests whether Step 4 neural models can learn non-linear generator boundaries better than a linear baseline.
 
 ---
 

@@ -33,7 +33,7 @@ PERCENTAGE_COLUMNS = [
 ]
 
 SEED = 42
-SCENARIO_RATIO = 0.10  # 10% of real dataset
+SCENARIO_RATIO = 0.10  # 10% of cleaned synthetic benchmark dataset
 
 
 def validate_scenarios(
@@ -41,7 +41,7 @@ def validate_scenarios(
     cleaned_data: pd.DataFrame,
     expected_count: int,
 ) -> None:
-    """Prove that scenarios are complete, valid, and not copied real records."""
+    """Prove that scenarios are complete, valid, and not copied benchmark records."""
     if len(generated) != expected_count:
         raise ValueError(
             f"Expected {expected_count} scenarios but found {len(generated)}."
@@ -67,8 +67,8 @@ def validate_scenarios(
     if not generated["expected_risk_label"].isin(valid_labels).all():
         raise ValueError("expected_risk_label must contain only 'low', 'medium', or 'high'.")
 
-    # Anti-leakage safeguard: ensure no generated scenario is an exact duplicate of a real record
-    real_feature_rows = set(
+    # Anti-leakage safeguard: ensure no generated scenario duplicates a benchmark record
+    benchmark_feature_rows = set(
         tuple(round(float(x), 1) for x in row)
         for row in cleaned_data[FEATURE_COLUMNS].itertuples(index=False, name=None)
     )
@@ -76,10 +76,10 @@ def validate_scenarios(
         tuple(round(float(x), 1) for x in row)
         for row in generated[FEATURE_COLUMNS].itertuples(index=False, name=None)
     )
-    copied_rows = real_feature_rows.intersection(generated_feature_rows)
+    copied_rows = benchmark_feature_rows.intersection(generated_feature_rows)
     if copied_rows:
         raise ValueError(
-            f"Generated scenarios must not be exact copies of real records. Found: {len(copied_rows)}"
+            f"Generated scenarios must not be exact copies of benchmark records. Found: {len(copied_rows)}"
         )
 
 
@@ -88,10 +88,10 @@ def generate_scenarios(
     count: int = 1200,
     seed: int = 42,
 ) -> pd.DataFrame:
-    """Generate perturbed edge cases and testing scenarios from the cleaned dataset."""
+    """Generate perturbed edge cases and testing scenarios from the synthetic benchmark."""
     rng = np.random.default_rng(seed)
 
-    real_feature_rows = set(
+    benchmark_feature_rows = set(
         tuple(round(float(x), 1) for x in row)
         for row in cleaned_data[FEATURE_COLUMNS].itertuples(index=False, name=None)
     )
@@ -127,11 +127,11 @@ def generate_scenarios(
         jittered[col] = jittered[col].clip(0.0, 100.0)
     jittered["engagement_score"] = jittered["engagement_score"].clip(0.0, 10.0)
 
-    # Ensure no exact copies of real records and no internal duplicate scenarios
+    # Ensure no exact copies of benchmark records and no internal duplicate scenarios
     seen_tuples = set()
     for i in range(count):
         tup = tuple(round(float(jittered.loc[i, c]), 1) for c in FEATURE_COLUMNS)
-        while tup in real_feature_rows or tup in seen_tuples:
+        while tup in benchmark_feature_rows or tup in seen_tuples:
             jittered.loc[i, "attendance_pct"] = round(float((jittered.loc[i, "attendance_pct"] + 0.7) % 100.0), 1)
             jittered.loc[i, "assessment_pct"] = round(float((jittered.loc[i, "assessment_pct"] + 0.3) % 100.0), 1)
             tup = tuple(round(float(jittered.loc[i, c]), 1) for c in FEATURE_COLUMNS)
@@ -167,7 +167,7 @@ def run_generator() -> pd.DataFrame:
 
     print("SC03 GENERATED TESTING SCENARIOS COMPLETED")
     print("-" * 45)
-    print(f"Real cleaned records: {len(cleaned_df):,}")
+    print(f"Cleaned synthetic benchmark records: {len(cleaned_df):,}")
     print(f"Generated testing scenarios: {len(scenarios):,}")
     print(f"Generation seed: {SEED}")
     print(f"Output file: {OUTPUT_FILE}")

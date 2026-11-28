@@ -8,3 +8,5 @@ ENV/
 .env
 .DS_Store
 Thumbs.db
+data/processed/prepared/
+

@@ -90,7 +90,7 @@ def generate_synthetic_records(
     # 3. Independent ground-truth labeling with non-linear interaction effects (TR-012)
     # The linear baseline formula is:
     #   0.30*att + 0.30*assess + 0.20*assign + 0.10*(eng*10) + 0.10*prior
-    # The true academic outcome / latent composite performance:
+    # Simulated latent composite performance score (synthetic target formula; not an empirical student outcome):
     eng_pct = engagement_score * 10.0
     composite_score = (
         0.35 * assessment_pct
@@ -100,26 +100,22 @@ def generate_synthetic_records(
         + 0.08 * prior_performance_pct
     )
 
-    # Non-linear real-world interaction penalties
+    # Non-linear synthetic interaction penalties (heuristic rules for benchmark complexity)
     penalties = np.zeros(num_records)
 
-    # Interaction Effect 1: Compensatory Illusion (high engagement with weak assessment)
-    # Student clicks LMS portal often (>= 7.5) but fails exams (< 45%), indicating unproductive cramming
+    # Interaction Rule 1: High engagement with low assessment score
     penalties[(engagement_score >= 7.5) & (assessment_pct < 45.0)] += 14.0
 
-    # Interaction Effect 2: Attendance Disengagement Spiral (< 50%)
-    # Severe attendance dropoff triggers compounding unrecorded quiz failures and learning debt
+    # Interaction Rule 2: Low attendance threshold (< 50%)
     penalties[attendance_pct < 50.0] += 16.0
 
-    # Interaction Effect 3: Prior Strength Breakdown
-    # Prior performance is high (>= 80%) but current attendance collapses (< 55%)
+    # Interaction Rule 3: High prior performance paired with low attendance
     penalties[(prior_performance_pct >= 80.0) & (attendance_pct < 55.0)] += 12.0
 
-    # Interaction Effect 4: Dual Coursework Collapse
-    # Assessment and assignment both < 48% represents foundational failure
+    # Interaction Rule 4: Combined low assessment and assignment scores (< 48%)
     penalties[(assessment_pct < 48.0) & (assignment_pct < 48.0)] += 15.0
 
-    # External Unobserved Life Noise (health, personal, financial disruption)
+    # Additive Gaussian latent disturbance term
     life_noise = rng.normal(0.0, 6.0, size=num_records)
 
     effective_outcome = composite_score - penalties + life_noise
@@ -335,7 +331,8 @@ def build_dataset(
         "test_fixture_note": (
             "data/raw/student_performance_raw.csv (12,005 rows) is a synthetically generated raw test fixture "
             "containing 5 duplicate rows and 60 missing values deliberately injected to test and validate "
-            "pipeline deduplication and median imputation routines; it is not an original source record file."
+            "deduplication and train-only post-split median imputation routines in src/prepare_data.py; "
+            "it is not an original empirical source file."
         ),
         "generator_and_label_rules": {
             "latent_factors": "A ~ N(0, 1) (Academic Aptitude), W ~ N(0, 1) (Work Ethic)",
