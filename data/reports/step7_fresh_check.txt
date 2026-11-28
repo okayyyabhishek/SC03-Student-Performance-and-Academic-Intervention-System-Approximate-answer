@@ -1,0 +1,39 @@
+SC03 Step 7 — Fresh Environment & Separate-Copy Verification Log
+Date: 2026-11-28
+Source Branch: step-7-final-documentation (base commit 9c3927e)
+Python Version: Python 3.11.9
+Test Directory: Isolated temporary copy (%TEMP%\sc03_step7_fresh) with clean .venv
+
+$ python -m venv .venv
+$ .\.venv\Scripts\python.exe -m pip install -r requirements-step7-runtime.txt
+
+$ .\.venv\Scripts\python.exe -m pip check
+No broken requirements found.
+
+$ .\.venv\Scripts\python.exe -m unittest -v test_product_predict
+test_boundaries (test_product_predict.ValidationTests.test_boundaries) ... ok
+test_invalid_inputs (test_product_predict.ValidationTests.test_invalid_inputs) ... ok
+test_missing_feature (test_product_predict.ValidationTests.test_missing_feature) ... ok
+test_negative_measurement (test_product_predict.ValidationTests.test_negative_measurement) ... ok
+test_normal (test_product_predict.ValidationTests.test_normal) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+
+$ .\.venv\Scripts\python.exe src/compare_step6_predictions.py
+PASS: All five inputs, the predicted class and the label match.
+Class low - Predicted low risk class
+
+$ .\.venv\Scripts\python.exe -m pytest tests
+============================= test session starts =============================
+platform win32 -- Python 3.11.9, pytest-9.1.1, pluggy-1.6.0
+rootdir: C:\Users\Abhishek\AppData\Local\Temp\sc03_step7_fresh
+plugins: anyio-4.16.0
+collected 18 items
+
+tests\test_baseline.py ........                                          [ 44%]
+tests\test_dataset.py ..........                                         [100%]
+
+============================= 18 passed in 29.43s =============================

@@ -188,9 +188,47 @@ python src/check_product_prediction.py
 - Unit Tests: [`test_product_predict.py`](test_product_predict.py)
 - Reference Output: [`data/reports/step5_ui_reference_prediction.csv`](data/reports/step5_ui_reference_prediction.csv)
 
+### 7. Quick Start (Steps 6, 7 & 8 — Final Review & Demo)
+
+Clone the review branch and run in the recorded Python **3.11.9** environment:
+
+```powershell
+# Clone the Step 7 / Step 8 review branch
+git clone --branch step-8-final-demo https://github.com/okayyyabhishek/SC03-Student-Performance-and-Academic-Intervention-System-Approximate-answer.git
+cd SC03-Student-Performance-and-Academic-Intervention-System-Approximate-answer
+
+# Create and activate virtual environment
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+
+# Install tested direct runtime dependencies
+python -m pip install -r requirements-step7-runtime.txt
+python -m pip check
+
+# Run final automated verification suite
+python -m unittest -v test_product_predict
+python src/compare_step6_predictions.py
+python -m pytest tests
+
+# Launch Streamlit App (http://localhost:8501) or static web portal (index.html)
+python -m streamlit run app.py
+```
+
+**First User Action & Expected Output:**
+1. Open `http://localhost:8501` (or `index.html` via `python -m http.server 8000` at `http://localhost:8000`).
+2. Select **`STU-004`** (default borderline case) or click **Run Assessment**.
+   - **Rule-Based Baseline:** `Medium` (`score 61.7`, `50 to <70`) $\rightarrow$ `Mentoring or study plan`.
+   - **Neural Network (ANN):** `High` (for `STU-004` / low assessment cases) $\rightarrow$ `Faculty consultation`.
+   - **Invalid Input Check:** Select `STU-BAD` or enter attendance `112` / engagement `15` $\rightarrow$ application blocks prediction and shows clear field range error.
+3. **Key Deliverables & Evidence Paths:**
+   - Final Report: [`report/final_report.md`](report/final_report.md) & [`report/final_report.pdf`](report/final_report.pdf)
+   - Presentation (8 slides): [`presentation/project_presentation.pptx`](presentation/project_presentation.pptx) & [`presentation/project_presentation.pdf`](presentation/project_presentation.pdf)
+   - Step 6, 7 & 8 Records: [`docs/STEP-6.md`](docs/STEP-6.md), [`docs/STEP-7.md`](docs/STEP-7.md), [`docs/STEP-8.md`](docs/STEP-8.md)
+   - Fresh Check & Final Check Logs: [`data/reports/step7_fresh_check.txt`](data/reports/step7_fresh_check.txt), [`data/reports/step8_final_checks.txt`](data/reports/step8_final_checks.txt)
+
 ---
 
-## 7. Milestone Plan
+## 8. Milestone Plan
 
 - **M1 (Mid-Semester):** Deliver working Product V1: anonymous input → validation → baseline score & ADALINE/ANN neural classifier → Twin Read visual comparison → supportive intervention recommendation.
 - **M2 (End-Semester):** Implement and compare Perceptron, ADALINE, and Backpropagation; study error patterns, class imbalance, noise robustness, and fairness; deploy Product V2 publicly with full viva evidence package.
