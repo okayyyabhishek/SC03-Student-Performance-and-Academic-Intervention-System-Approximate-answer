@@ -1,0 +1,33 @@
+SC03 Step 8 — Final Pre-Handover Verification Log
+Date: 2026-11-28
+Branch: step-8-final-demo (branched from step-7-final-documentation)
+Tested Code Commit: 0ddc9d9
+Python Runtime: Python 3.11.9
+
+Verified Deliverable Checksums (SHA-256 prefix):
+- app.py:                                 ab4530b59e94492c
+- src/product_predict.py:                 bd235c8227b7a647
+- models/ann_student_performance.pkl:     9d7adac92b7f9ea2
+- index.html:                             3e7cfcef014b2548
+- report/final_report.pdf:                823d72b59e6975cb
+- presentation/project_presentation.pptx: 6fee9a368c657c3c
+- presentation/project_presentation.pdf:  047068d4e68f091d
+
+$ python -m unittest -v test_product_predict
+test_boundaries (test_product_predict.ValidationTests.test_boundaries) ... ok
+test_invalid_inputs (test_product_predict.ValidationTests.test_invalid_inputs) ... ok
+test_missing_feature (test_product_predict.ValidationTests.test_missing_feature) ... ok
+test_negative_measurement (test_product_predict.ValidationTests.test_negative_measurement) ... ok
+test_normal (test_product_predict.ValidationTests.test_normal) ... ok
+
+----------------------------------------------------------------------
+Ran 5 tests in 0.001s
+
+OK
+
+$ python src/compare_step6_predictions.py data/reports/step5_ui_reference_prediction.csv data/reports/step8_ui_prediction.csv
+PASS: All five inputs, the predicted class and the label match.
+Class low - Predicted low risk class
+
+$ python -m pytest tests
+============================= 18 passed in 8.64s =============================
