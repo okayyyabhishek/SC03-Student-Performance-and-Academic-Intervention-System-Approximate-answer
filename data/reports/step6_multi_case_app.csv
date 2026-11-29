@@ -1,0 +1,6 @@
+case_id,predicted_class,label,attendance_pct,assessment_pct,assignment_pct,engagement_score,prior_performance_pct
+STU-07286,low,Predicted low risk class,100,87.2,67,7.9,92.1
+STU-004,medium,Predicted medium risk class,78,48,52,9,45
+STU-005,medium,Predicted medium risk class,70,60,60,5,60
+STU-003,high,Predicted high risk class,55,35,30,3,40
+STU-001,low,Predicted low risk class,92,84,88,8,81

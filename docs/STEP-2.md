@@ -10,7 +10,8 @@
 
 In accordance with Faculty Course Guide Step 2 and technical requirements TR-010 through TR-015:
 - **100% Synthetic Benchmark Corpus:** Scaled from the 20-row starter sample to an official **12,000-record** benchmark dataset. **All 12,000 records and labels are synthetic**, algorithmically generated via `src/pipeline/build_dataset.py` (seed 42), and are **not real student observations** or downloaded institutional data.
-- **Raw Test Fixture (`data/raw/student_performance_raw.csv`):** The 12,005-row file is a **synthetically generated raw test fixture** containing 5 duplicate rows and 60 missing feature cells deliberately injected to validate pipeline deduplication (`drop_duplicates()`) and median imputation logic; it is **not an original source record file**.
+- **Raw Test Fixture (`data/raw/student_performance_raw.csv`):** The 12,005-row file is a **synthetically generated raw test fixture** containing 5 duplicate rows and 60 missing feature cells deliberately injected to validate deduplication (`drop_duplicates()`) and post-split **training-only** median imputation logic in `src/prepare_data.py` (exported to `data/processed/prepared/`); it is **not an original source record file**.
+- **Licence & Generator Consistency:** All synthetic data artifacts and pipeline code share a single **MIT License (Synthetic Capstone Benchmark - Educational Decision Support)** (`LICENSE` and `data/processed/manifest.json`), with protected demographic columns generated independently (`protected_attributes.csv`).
 - **Design Inspiration (OULAD Attribution):** OULAD (Kuzilek et al., 2017) is cited solely as **conceptual and architectural design inspiration** for telemetry feature definitions (e.g., active interaction days, continuous assessments, and LMS engagement clicks). No records were downloaded from OULAD.
 - **Independent Non-Circular Ground Truth:** Enforced via latent aptitude modeling ($A, W \sim \mathcal{N}(0, 1)$), four non-linear interaction penalties, and external life noise (TR-012).
 - **Stratified Partitioning:** Partitioned into an exact **stratified 70 / 15 / 15 split** (`train.csv`, `val.csv`, `test.csv`) (TR-013).
@@ -37,20 +38,20 @@ Observable indicators are generated with calibrated measurement noise:
 - **`engagement_score`**: $\text{clip}(6.2 + 1.8 \cdot W + 0.8 \cdot A + \epsilon_4, 0, 10)$, $\epsilon_4 \sim \mathcal{N}(0, 1.5)$
 - **`prior_performance_pct`**: $\text{clip}(65.0 + 16.0 \cdot A + 5.0 \cdot W + \epsilon_5, 0, 100)$, $\epsilon_5 \sim \mathcal{N}(0, 13)$
 
-### 2.4 Non-Linear Interaction Penalties
-Real educational failure is asymmetric and non-linear. Four realistic domain interaction penalties modify the latent risk:
-1. **Compensatory Illusion (Cramming):** Students with high LMS engagement ($\ge 7.5$) who fail exam fundamentals ($\text{assessment} < 45\%$) exhibit unproductive struggle. Penalty: $-14.0$ points to effective outcome.
-2. **Attendance Disengagement Spiral:** Attendance drops below $50\%$ compound unrecorded quiz failures and missed learning scaffolding. Penalty: $-16.0$ points to effective outcome.
-3. **Prior Strength Breakdown:** High prior performance ($\ge 80\%$) fails to protect a student whose attendance collapses below $55\%$. Penalty: $-12.0$ points to effective outcome.
-4. **Dual Coursework Collapse:** Severe deficits in both assessment and assignments ($< 48\%$) represent active course failure regardless of attendance. Penalty: $-15.0$ points to effective outcome.
-5. **External Life Disruptions:** Gaussian noise $\eta \sim \mathcal{N}(0, 6.0)$ simulates unpredictable personal, health, and economic hardships.
+### 2.4 Non-Linear Synthetic Interaction Penalties
+Four parametric interaction penalty rules introduce non-linear boundary geometry into the synthetic target (without modeling empirical causal outcomes for real students):
+1. **Interaction Rule 1 (High Engagement / Low Assessment):** Synthetic records with high simulated engagement ($\ge 7.5$) and low assessment ($\text{assessment} < 45\%$) receive $-14.0$ points.
+2. **Interaction Rule 2 (Low Attendance):** Synthetic records with attendance below $50\%$ receive $-16.0$ points.
+3. **Interaction Rule 3 (High Prior / Low Attendance):** Synthetic records with high prior performance ($\ge 80\%$) and low attendance ($< 55\%$) receive $-12.0$ points.
+4. **Interaction Rule 4 (Dual Low Coursework):** Synthetic records with both assessment and assignment scores below $48\%$ receive $-15.0$ points.
+5. **Additive Gaussian Latent Noise:** Zero-mean Gaussian noise $\eta \sim \mathcal{N}(0, 6.0)$ produces stochastic class boundary overlap.
 
 ### 2.5 Ground Truth Thresholding
-$$\text{Effective Outcome} = (0.35 \cdot \text{Assess} + 0.25 \cdot \text{Assign} + 0.20 \cdot \text{Att} + 0.12 \cdot \text{Eng}_{\%} + 0.08 \cdot \text{Prior}) - \text{Penalties} + \eta$$
+$$\text{Effective Score} = (0.35 \cdot \text{Assess} + 0.25 \cdot \text{Assign} + 0.20 \cdot \text{Att} + 0.12 \cdot \text{Eng}_{\%} + 0.08 \cdot \text{Prior}) - \text{Penalties} + \eta$$
 
-- **Effective Outcome $< 52.0$** $\implies$ `high` risk
-- **$52.0 \le$ Effective Outcome $< 68.0$** $\implies$ `medium` risk
-- **Effective Outcome $\ge 68.0$** $\implies$ `low` risk
+- **Effective Score $< 52.0$** $\implies$ `high` risk
+- **$52.0 \le$ Effective Score $< 68.0$** $\implies$ `medium` risk
+- **Effective Score $\ge 68.0$** $\implies$ `low` risk
 
 ---
 
@@ -94,8 +95,8 @@ The deterministic linear baseline was evaluated against the unseen 1,800-row `te
 | **Actual High** | 2 | 190 | 337 | 529 | **63.7%** |
 
 ### Critical Viva Takeaway
-> **Viva Question:** *"Why does the baseline achieve only 63.7% recall on high-risk students?"*  
-> **Explanation:** The baseline incorrectly classifies 190 truly high-risk students as `medium` risk. These are students with good attendance or high prior performance who experienced severe coursework collapse or unproductive portal cramming. Because the baseline uses static linear weights, it averages these numbers away. In Step 4, our ADALINE neural network will learn decision boundaries that capture these non-linear patterns.
+> **Viva Question:** *"Why does the baseline achieve only 63.7% recall on high-risk synthetic records?"*  
+> **Explanation:** The baseline misclassifies 190 `high`-labeled test records as `medium` risk. Under the synthetic generator rules, those records triggered non-linear penalties (such as low attendance or dual low coursework paired with higher prior scores) that linear weighted averaging smooths out. In Step 4, neural classifiers are tested on their ability to learn these non-linear synthetic boundaries.
 
 ---
 

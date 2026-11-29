@@ -26,6 +26,9 @@ from reportlab.platypus import (
 
 ROOT = Path(__file__).resolve().parents[1]
 PRES_DIR = ROOT / "presentation"
+ASSETS_DIR = PRES_DIR / "assets"
+LOGO_DARK = ASSETS_DIR / "galgotias_logo_dark_bg.png"
+LOGO_LIGHT = ASSETS_DIR / "galgotias_logo_light_bg.png"
 REPORT_DIR = ROOT / "report"
 RESULTS_DIR = ROOT / "results"
 
@@ -53,21 +56,24 @@ RL_HEADER_BG = colors.HexColor("#1E293B")
 
 
 def add_header(slide, title_text, slide_num):
-    """Consistent top bar and slide title."""
+    """Consistent top bar, slide title, and Galgotias University logo."""
     bar = slide.shapes.add_shape(MSO_SHAPE.RECTANGLE, Inches(0), Inches(0), Inches(13.333), Inches(0.12))
     bar.fill.solid()
     bar.fill.fore_color.rgb = C_BLUE
     bar.line.fill.background()
 
-    tb = slide.shapes.add_textbox(Inches(0.65), Inches(0.32), Inches(11.2), Inches(0.65))
+    tb = slide.shapes.add_textbox(Inches(0.65), Inches(0.28), Inches(9.7), Inches(0.68))
     tf = tb.text_frame
     tf.word_wrap = True
     p = tf.paragraphs[0]
     p.text = title_text
     p.font.name = "Calibri"
-    p.font.size = Pt(24)
+    p.font.size = Pt(23)
     p.font.bold = True
     p.font.color.rgb = C_NAVY
+
+    if LOGO_LIGHT.is_file():
+        slide.shapes.add_picture(str(LOGO_LIGHT), Inches(10.6), Inches(0.25), width=Inches(2.15))
 
     # Footer
     ft = slide.shapes.add_textbox(Inches(0.65), Inches(7.05), Inches(12.0), Inches(0.35))
@@ -155,7 +161,7 @@ def build_pptx(out_path: Path):
     top_band.fill.fore_color.rgb = C_NAVY
     top_band.line.fill.background()
 
-    tb = s1.shapes.add_textbox(Inches(0.8), Inches(0.45), Inches(11.7), Inches(1.6))
+    tb = s1.shapes.add_textbox(Inches(0.8), Inches(0.45), Inches(8.8), Inches(1.6))
     tf = tb.text_frame
     tf.word_wrap = True
     p0 = tf.paragraphs[0]
@@ -169,7 +175,7 @@ def build_pptx(out_path: Path):
     p1.text = "Student Performance and Academic Intervention System"
     p1.space_before = Pt(8)
     p1.font.name = "Calibri"
-    p1.font.size = Pt(30)
+    p1.font.size = Pt(28)
     p1.font.bold = True
     p1.font.color.rgb = C_WHITE
 
@@ -179,6 +185,9 @@ def build_pptx(out_path: Path):
     p2.font.name = "Calibri"
     p2.font.size = Pt(15)
     p2.font.color.rgb = RGBColor(203, 213, 225)
+
+    if LOGO_DARK.is_file():
+        s1.shapes.add_picture(str(LOGO_DARK), Inches(9.75), Inches(0.75), width=Inches(2.9))
 
     add_styled_table(
         s1, 0.8, 2.75, 11.7, 3.3,
@@ -233,6 +242,7 @@ def build_pptx(out_path: Path):
     add_bullets(s3, 0.7, 1.2, 11.8, 2.4, [
         ("Source & Licence", "100% synthetic parametric benchmark (12,000 rows) generated via src/pipeline/build_dataset.py (seed 42, MIT License)."),
         ("Design Inspiration", "OULAD (Kuzilek et al., 2017) inspired telemetry schema naming; zero live student or external records used."),
+        ("Train-Only Preprocessing (Merged)", "Step 2 fixture cleaning (src/prepare_data.py) splits 70/15/15 FIRST, then fits median imputation strictly on train rows (verified by test_dataset.py)."),
         ("Non-Circular Truth", "Labels generated via latent aptitude/work-ethic traits + 4 non-linear penalties (cramming illusion, attendance spiral, prior strength breakdown, dual coursework collapse) + N(0, 6.0) noise."),
         ("Privacy Separation", "Demographic fields stay isolated in protected_attributes.csv and never enter model inputs; generated stress scenarios stay isolated from test metrics."),
     ], font_size=14)
@@ -344,20 +354,20 @@ def build_pptx(out_path: Path):
     s7 = prs.slides.add_slide(blank)
     add_header(s7, "7. Working Application, Live Demo Flow & Test Evidence", 7)
 
-    add_bullets(s7, 0.7, 1.15, 11.8, 1.9, [
-        ("Interfaces Ready", "Streamlit web app (app.py -> localhost:8501) backed by Step 3 pipeline, plus responsive web dashboard (index.html -> localhost:8000) with manual typing, sliders & dark/light themes."),
-        ("Live Demo Sequence", "(1) Load STU-004 / validation sample -> show class & intervention -> (2) Test boundaries (0 / 100) -> (3) Test invalid input (att=112 or eng=15) -> blocked cleanly -> (4) Compare Baseline vs ANN."),
+    add_bullets(s7, 0.7, 1.12, 11.8, 1.95, [
+        ("Saved-Model App (app.py -> :8501)", "ONLY app.py executes the serialized Step 3 ANN pipeline (models/ann_student_performance.pkl via src/product_predict.py), with live missing-model guardrails."),
+        ("Heuristic Web Page (index.html -> :8000)", "Static client-side HTML/JS dashboard for presentation preview; runs an in-browser heuristic approximation and does NOT execute the .pkl ANN."),
     ], font_size=14)
 
     add_styled_table(
-        s7, 0.7, 3.25, 11.8, 3.4,
+        s7, 0.7, 3.2, 11.8, 3.45,
         ["Verification Check", "Command / Case Tested", "Observed Result"],
         [
-            ["Unit Validation Suite", "python -m unittest -v test_product_predict", "5/5 tests PASS (OK): normal, 0/100/10 boundaries, negative, invalid, missing"],
-            ["CSV Parity Check", "python src/compare_step6_predictions.py", "PASS: All 5 inputs, predicted class ('low') and label match reference CSV"],
-            ["Regression Suite", "python -m pytest tests", "18/18 PASS across dataset pipeline and baseline suites"],
-            ["Invalid Input Guardrail", "engagement_score=15 / STU-BAD (att=112)", "Range error shown cleanly; model inference withheld"],
-            ["Missing Model Test", "Rename ann_student_performance.pkl (T07)", "App catches missing file, advises restoring Step 3 files without crash"],
+            ["Unit Validation & Recovery", "python -m unittest -v test_product_predict", "7/7 PASS (OK): bounds, invalid strings, missing-model recovery & 5-case parity"],
+            ["5-Case App vs Script Parity", "python src/compare_step6_predictions.py --multi", "PASS on STU-07286, STU-004, STU-005, STU-003, STU-001 (app.py vs product_predict.py)"],
+            ["Dataset & Baseline Suite", "python -m pytest tests", "19/19 PASS: includes train-only post-split imputation leakage check & baseline rules"],
+            ["Invalid Input Guardrail", "engagement_score=15 / STU-BAD (att=112)", "Field range error shown cleanly; model inference withheld"],
+            ["Missing Model Recovery (T07-T08)", "Rename & restore ann_student_performance.pkl", "Live app.py halts with st.error (T07) and recovers STU-07286 cleanly (T08)"],
         ],
         font_size=12,
     )
@@ -369,8 +379,8 @@ def build_pptx(out_path: Path):
     add_header(s8, "8. Conclusion, Member Contributions & Next Steps", 8)
 
     add_bullets(s8, 0.7, 1.2, 11.8, 2.3, [
-        ("Outcome", "End-to-end validated SC03 decision-support system improving high-risk recall (+25.71 pp) over linear rules with strict validation guardrails."),
-        ("Next Work", "Pilot evaluation on anonymized IRB-approved cohort data, isolate preprocessing fitting inside splits, and run fairness audit using protected_attributes.csv."),
+        ("Completed Improvements", "End-to-end validated SC03 prototype (+25.71 pp high-risk recall); Step 2 train-only imputation fix and Step 6 missing-model recovery/5-case parity are merged."),
+        ("Future Institutional Work", "Prospective evaluation on anonymized IRB-approved student cohorts and demographic fairness audit via protected_attributes.csv before any live deployment."),
         ("Key Sources & Credits", "OULAD (2017) schema inspiration; Scikit-learn MLPClassifier; Streamlit; Galgotias University; Faculty Guide: Bipul Shahi."),
     ], font_size=14)
 
@@ -432,23 +442,37 @@ def build_presentation_pdf(out_path: Path):
         ]))
         return t
 
+    def pdf_slide_header(title_text: str):
+        if LOGO_LIGHT.is_file():
+            row = [[
+                Paragraph(title_text, st_title),
+                RLImage(str(LOGO_LIGHT), width=2.05 * inch, height=0.44 * inch),
+            ]]
+            t = Table(row, colWidths=[9.75 * inch, 2.25 * inch])
+            t.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "MIDDLE"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
+            return t
+        return Paragraph(title_text, st_title)
+
     story = []
 
     # Slide 1
-    hero_tbl = Table([[
+    hero_cells = [[
         [
             Paragraph("<font color='#93C5FD' size='11'><b>SOFT COMPUTING CAPSTONE PROJECT | CODE: SC03 | GALGOTIAS UNIVERSITY</b></font>", styles["Normal"]),
             Spacer(1, 6),
             Paragraph("Student Performance and Academic Intervention System", st_hero),
             Paragraph("Faculty Guide: Bipul Shahi | Final Report, Validation & Demonstration (Steps 7 & 8)", st_hero_sub),
-        ]
-    ]], colWidths=[12.0 * inch])
+        ],
+        RLImage(str(LOGO_DARK), width=2.65 * inch, height=0.57 * inch) if LOGO_DARK.is_file() else Paragraph("Galgotias University", st_hero_sub),
+    ]]
+    hero_tbl = Table(hero_cells, colWidths=[9.1 * inch, 2.9 * inch])
     hero_tbl.setStyle(TableStyle([
         ("BACKGROUND", (0, 0), (-1, -1), RL_NAVY),
+        ("VALIGN", (0, 0), (-1, -1), "MIDDLE"),
         ("TOPPADDING", (0, 0), (-1, -1), 18),
         ("BOTTOMPADDING", (0, 0), (-1, -1), 18),
         ("LEFTPADDING", (0, 0), (-1, -1), 20),
-        ("RIGHTPADDING", (0, 0), (-1, -1), 20),
+        ("RIGHTPADDING", (0, 0), (-1, -1), 18),
     ]))
     story.append(hero_tbl)
     story.append(Spacer(1, 0.35 * inch))
@@ -464,7 +488,7 @@ def build_presentation_pdf(out_path: Path):
     story.append(PageBreak())
 
     # Slide 2
-    story.append(Paragraph("2. Problem Statement & Intended User", st_title))
+    story.append(pdf_slide_header("2. Problem Statement & Intended User"))
     story.append(Paragraph("• <b>Core Problem:</b> Given five anonymous student academic indicators, estimate a risk band (low, medium, high) and suggest a supportive intervention.", st_bullet))
     story.append(Paragraph("• <b>Intended User:</b> Faculty Mentors & Academic Advisors reviewing cohorts early before end-of-semester exam failures occur.", st_bullet))
     story.append(Paragraph("• <b>Advisory Boundary:</b> Decision-support only. Predictions never trigger automated grading or disciplinary action; human mentors decide.", st_bullet))
@@ -480,11 +504,11 @@ def build_presentation_pdf(out_path: Path):
     story.append(PageBreak())
 
     # Slide 3
-    story.append(Paragraph("3. Data, Splits & Key Assumptions", st_title))
+    story.append(pdf_slide_header("3. Data, Splits & Key Assumptions"))
     story.append(Paragraph("• <b>Source & Licence:</b> 100% synthetic parametric benchmark (12,000 rows) generated via src/pipeline/build_dataset.py (seed 42, MIT License).", st_bullet))
-    story.append(Paragraph("• <b>Design Inspiration:</b> OULAD (Kuzilek et al., 2017) inspired telemetry schema naming; zero live student or external records used.", st_bullet))
+    story.append(Paragraph("• <b>Train-Only Preprocessing (Merged):</b> Step 2 fixture cleaning (src/prepare_data.py) splits 70/15/15 FIRST, then fits median imputation strictly on train rows (verified by test_dataset.py).", st_bullet))
     story.append(Paragraph("• <b>Non-Circular Truth:</b> Derived via latent traits + 4 non-linear penalties (cramming illusion, attendance spiral, prior breakdown, dual collapse) + N(0, 6.0) noise.", st_bullet))
-    story.append(Paragraph("• <b>Isolation:</b> Demographics stay isolated in protected_attributes.csv; synthetic scenario files stay isolated from test metrics.", st_bullet))
+    story.append(Paragraph("• <b>Privacy & Isolation:</b> OULAD inspired naming only (zero real students). Demographics stay isolated in protected_attributes.csv.", st_bullet))
     story.append(Spacer(1, 0.15 * inch))
     story.append(make_table([
         ["Dataset Partition", "File Path", "Rows", "Share", "Class Balance (Low / Med / High)"],
@@ -496,7 +520,7 @@ def build_presentation_pdf(out_path: Path):
     story.append(PageBreak())
 
     # Slide 4
-    story.append(Paragraph("4. Method & Saved Inference Pipeline", st_title))
+    story.append(pdf_slide_header("4. Method & Saved Inference Pipeline"))
     story.append(make_table([
         ["1. Five Inputs", "2. Validation", "3. Scaler", "4. Saved ANN", "5. Output"],
         ["att, assess, assign,\nengagement, prior", "Type, finite & bounds\n(0-100%, 0-10)", "StandardScaler fitted\non Step 2 train split", "MLPClassifier 5->16->8->3\nReLU, Adam, 79 iters", "Class + action + notice\n(Zero app training)"],
@@ -520,7 +544,7 @@ def build_presentation_pdf(out_path: Path):
     story.append(PageBreak())
 
     # Slide 5
-    story.append(Paragraph("5. Baseline Comparison Design (Identical 1,800 Test Rows)", st_title))
+    story.append(pdf_slide_header("5. Baseline Comparison Design (Identical 1,800 Test Rows)"))
     story.append(Paragraph("• <b>Weighted Rule Baseline:</b> Score = 0.30*attendance + 0.30*assessment + 0.20*assignment + 0.10*(engagement*10) + 0.10*prior.", st_bullet))
     story.append(Paragraph("• <b>Cutoffs:</b> Score &lt; 50.0 -> High Risk; 50.0 &lt;= Score &lt; 70.0 -> Medium Risk; Score &gt;= 70.0 -> Low Risk.", st_bullet))
     story.append(Paragraph("• <b>Majority-Class Reference:</b> Always predicts 'low' (44.50% test accuracy, 0.00% High-Risk Recall).", st_bullet))
@@ -536,7 +560,7 @@ def build_presentation_pdf(out_path: Path):
     story.append(PageBreak())
 
     # Slide 6
-    story.append(Paragraph("6. Saved Results, Model Behavior & Known Limitations", st_title))
+    story.append(pdf_slide_header("6. Saved Results, Model Behavior & Known Limitations"))
     bar_img = RESULTS_DIR / "step4_model_comparison_bar.png"
     s6_items = []
     if bar_img.is_file():
@@ -555,24 +579,24 @@ def build_presentation_pdf(out_path: Path):
     story.append(PageBreak())
 
     # Slide 7
-    story.append(Paragraph("7. Working Application, Live Demo Flow & Test Evidence", st_title))
-    story.append(Paragraph("• <b>Interfaces:</b> Streamlit app (app.py -> localhost:8501) using saved Step 3 model + web dashboard (index.html -> localhost:8000) with manual typing, sliders & dark/light toggle.", st_bullet))
-    story.append(Paragraph("• <b>Live Demo Flow:</b> (1) Load STU-004 / validation row -> (2) Test boundaries (0 / 100) -> (3) Test invalid input (eng=15 / att=112) -> rejected cleanly -> (4) Baseline vs ANN.", st_bullet))
-    story.append(Spacer(1, 0.2 * inch))
+    story.append(pdf_slide_header("7. Working Application, Live Demo Flow & Test Evidence"))
+    story.append(Paragraph("• <b>Saved-Model App (app.py -> localhost:8501):</b> Runs actual saved Step 3 ANN pipeline (models/ann_student_performance.pkl via src/product_predict.py) with live missing-model halt/recovery.", st_bullet))
+    story.append(Paragraph("• <b>Heuristic Web Page (index.html -> localhost:8000):</b> Static client-side JS presentation preview only; uses an in-browser heuristic approximation and does NOT load the .pkl ANN.", st_bullet))
+    story.append(Spacer(1, 0.15 * inch))
     story.append(make_table([
         ["Verification Check", "Command / Case Tested", "Observed Result"],
-        ["Unit Validation Suite", "python -m unittest -v test_product_predict", "5/5 tests PASS (OK): normal, bounds, negative, invalid, missing"],
-        ["CSV Parity Check", "python src/compare_step6_predictions.py", "PASS: All 5 inputs, predicted class ('low') and label match"],
-        ["Regression Suite", "python -m pytest tests", "18/18 PASS across dataset and baseline suites"],
+        ["Unit Validation & Recovery", "python -m unittest -v test_product_predict", "7/7 PASS (OK): bounds, invalid inputs, missing-model recovery & parity"],
+        ["5-Case App vs Script Parity", "python src/compare_step6_predictions.py --multi", "PASS on STU-07286, STU-004, STU-005, STU-003, STU-001 (app.py vs product_predict.py)"],
+        ["Dataset & Baseline Suite", "python -m pytest tests", "19/19 PASS: includes train-only post-split imputation leakage check"],
         ["Invalid Input Guardrail", "engagement_score=15 / STU-BAD (att=112)", "Range error shown cleanly; prediction withheld"],
-        ["Missing Model Test", "Rename ann_student_performance.pkl (T07)", "App catches missing file, advises restoring Step 3 files"],
-    ], [2.5, 4.3, 5.2]))
+        ["Missing Model Recovery (T07-T08)", "Rename & restore ann_student_performance.pkl", "Live app.py halts with st.error (T07) and recovers STU-07286 (T08)"],
+    ], [2.6, 4.2, 5.2]))
     story.append(PageBreak())
 
     # Slide 8
-    story.append(Paragraph("8. Conclusion, Member Contributions & Next Steps", st_title))
-    story.append(Paragraph("• <b>Outcome:</b> Validated SC03 early-warning prototype delivering +25.71 pp high-risk recall over linear rules with full validation guardrails.", st_bullet))
-    story.append(Paragraph("• <b>Next Steps:</b> Pilot on IRB-approved anonymized cohort records, fit imputation inside splits, and audit demographic fairness via protected_attributes.csv.", st_bullet))
+    story.append(pdf_slide_header("8. Conclusion, Member Contributions & Next Steps"))
+    story.append(Paragraph("• <b>Completed Improvements:</b> Validated SC03 prototype (+25.71 pp high-risk recall); Step 2 train-only imputation fix and Step 6 missing-model recovery/5-case parity are merged.", st_bullet))
+    story.append(Paragraph("• <b>Future Work:</b> Prospective evaluation on IRB-approved anonymized university cohort records and demographic fairness audit via protected_attributes.csv.", st_bullet))
     story.append(Paragraph("• <b>Credits:</b> OULAD (2017) schema inspiration; Scikit-learn; Streamlit; Galgotias University; Faculty Guide: Bipul Shahi.", st_bullet))
     story.append(Spacer(1, 0.2 * inch))
     story.append(make_table([
@@ -627,8 +651,19 @@ def build_final_report_pdf(out_path: Path):
         return t
 
     story = []
-    story.append(Paragraph("SC03: Student Performance and Academic Intervention System", h1))
-    story.append(Paragraph("<b>Final Project Report</b> | Soft Computing Capstone | Galgotias University | Faculty Guide: Bipul Shahi", body))
+    if LOGO_LIGHT.is_file():
+        hdr_tbl = Table([[
+            [
+                Paragraph("SC03: Student Performance and Academic Intervention System", h1),
+                Paragraph("<b>Final Project Report</b> | Soft Computing Capstone | Galgotias University | Faculty Guide: Bipul Shahi", body),
+            ],
+            RLImage(str(LOGO_LIGHT), width=1.8 * inch, height=0.39 * inch),
+        ]], colWidths=[5.1 * inch, 1.9 * inch])
+        hdr_tbl.setStyle(TableStyle([("VALIGN", (0, 0), (-1, -1), "TOP"), ("LEFTPADDING", (0, 0), (-1, -1), 0), ("RIGHTPADDING", (0, 0), (-1, -1), 0)]))
+        story.append(hdr_tbl)
+    else:
+        story.append(Paragraph("SC03: Student Performance and Academic Intervention System", h1))
+        story.append(Paragraph("<b>Final Project Report</b> | Soft Computing Capstone | Galgotias University | Faculty Guide: Bipul Shahi", body))
     story.append(Paragraph("Repository: https://github.com/okayyyabhishek/SC03-Student-Performance-and-Academic-Intervention-System-Approximate-answer", caption))
 
     story.append(Paragraph("1. Project & Team", h2))
@@ -657,6 +692,8 @@ def build_final_report_pdf(out_path: Path):
     story.append(Paragraph(
         "All <b>12,000 records</b> (dataset.csv, MIT License) are 100% synthetic, generated via src/pipeline/build_dataset.py (seed 42), "
         "stratified 70/15/15 into <b>8,400 train</b>, <b>1,800 validation</b>, and <b>1,800 sealed test</b> rows. "
+        "The Step 2 fixture-cleaning fix (src/prepare_data.py) is merged: it deduplicates, performs the 70/15/15 stratified split FIRST, "
+        "and fits median imputation strictly on train rows (verified by test_prepare_data_fits_imputation_only_on_train). "
         "OULAD (Kuzilek et al., 2017) inspired indicator naming only; zero external student records were downloaded. "
         "Protected demographic columns reside strictly in protected_attributes.csv and are excluded from model training.",
         body,
@@ -705,9 +742,12 @@ def build_final_report_pdf(out_path: Path):
 
     story.append(Paragraph("7. Application, Tests & Known Limits", h2))
     story.append(Paragraph(
-        "The Streamlit UI (app.py) and standalone web interface (index.html) enforce strict validation bounds before running inference. "
-        "Automated tests pass: python -m unittest -v test_product_predict (5/5 OK), python src/compare_step6_predictions.py (PASS), and python -m pytest tests (18/18 PASS). "
-        "<b>Key Limitation:</b> Results reflect synthetic parametric data and validate system mechanics only; real institutional trials with IRB oversight and demographic fairness audits via protected_attributes.csv are required before live advising deployment.",
+        "<b>Saved-Model Application vs. Heuristic Web Page:</b> <b>app.py</b> (Streamlit, localhost:8501) is the actual saved-model ANN interface "
+        "— it calls load_model() and predict_one() (src/product_predict.py) against models/ann_student_performance.pkl and stops cleanly if artifacts are missing (T07-T08). "
+        "By contrast, <b>index.html</b> (localhost:8000) is a static client-side HTML/JS heuristic preview for layout demonstration and does NOT execute the serialized .pkl ANN. "
+        "Automated tests pass: python -m unittest -v test_product_predict (7/7 OK), python src/compare_step6_predictions.py --multi (5/5 cases PASS across STU-07286, STU-004, STU-005, STU-003, STU-001), "
+        "and python -m pytest tests (19/19 PASS, including post-split train-only imputation verification). "
+        "<b>Remaining Future Work:</b> Because all records are synthetic parametric simulations, prospective evaluation on IRB-approved institutional cohorts and fairness auditing via protected_attributes.csv are required before live advising deployment.",
         body,
     ))
 

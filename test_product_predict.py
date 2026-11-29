@@ -1,6 +1,10 @@
-"""SC03 Product V1 validation and unit tests."""
+"""SC03 Product V1 validation, recovery, and parity tests."""
 import unittest
-from src.product_predict import FEATURES, validate_inputs
+from pathlib import Path
+from unittest.mock import patch
+
+from src.compare_step6_predictions import compare_csv_pairs
+from src.product_predict import FEATURES, ROOT, load_model, predict_one, validate_inputs
 
 
 class ValidationTests(unittest.TestCase):
@@ -40,6 +44,21 @@ class ValidationTests(unittest.TestCase):
         self.values.pop("attendance_pct")
         with self.assertRaises(ValueError):
             validate_inputs(self.values)
+
+    def test_missing_model_recovery(self):
+        missing_dir = ROOT / "models" / "__missing_model_dir__"
+        with patch("src.product_predict.MODEL_PATH", missing_dir / "ann_student_performance.pkl"):
+            with self.assertRaises(FileNotFoundError):
+                load_model()
+        restored_model = load_model()
+        out = predict_one(restored_model, self.values)
+        self.assertIn(out["predicted_class"], {"low", "medium", "high"})
+
+    def test_multi_case_app_script_parity(self):
+        ref_csv = ROOT / "data" / "reports" / "step6_multi_case_reference.csv"
+        app_csv = ROOT / "data" / "reports" / "step6_multi_case_app.csv"
+        matched = compare_csv_pairs(ref_csv, app_csv)
+        self.assertGreaterEqual(len(matched), 5)
 
 
 if __name__ == "__main__":

@@ -71,7 +71,7 @@ Mentors and academic advisors often identify struggling students late in a semes
 - **Source & Licence:**
   - **100% Synthetic Parametric Benchmark:** Generated algorithmically via `src/pipeline/build_dataset.py` under the **MIT License**.
   - **OULAD Citation (Conceptual Inspiration Only):** The Open University Learning Analytics Dataset (OULAD; Kuzilek, Hlosta & Zdrahal, 2017) inspired feature naming (`attendance_pct`, `engagement_score`, continuous coursework). No empirical OULAD or live student records were downloaded or used.
-  - **Raw Test Fixture (`data/raw/student_performance_raw.csv`):** 12,005 synthetic rows containing 5 injected duplicate rows and 60 missing values strictly to validate deduplication and median imputation routines.
+  - **Raw Test Fixture (`data/raw/student_performance_raw.csv`):** 12,005 synthetic rows containing 5 injected duplicate rows and 60 missing values strictly to validate deduplication and leakage-free preprocessing (`src/prepare_data.py` splits 70/15/15 stratified **first**, then fits median imputation strictly on training rows — verified by `test_prepare_data_fits_imputation_only_on_train` in `tests/test_dataset.py`).
 - **Key Assumptions & Limitations:**
   - Ground-truth labels follow a non-circular latent factor model ($A, W \sim \mathcal{N}(0, 1)$) with four non-linear domain penalties (*cramming illusion*, *attendance spiral*, *prior strength breakdown*, *dual coursework collapse*) plus $\mathcal{N}(0, 6.0)$ noise (`data/processed/manifest.json`).
   - Demographic attributes (`gender`, `age_band`, `disability`, `socio_economic_decile`) are isolated in `data/processed/protected_attributes.csv` and never fed to the neural classifier.
@@ -86,7 +86,7 @@ Mentors and academic advisors often identify struggling students late in a semes
 - **Pipeline:** Scikit-learn `Pipeline` combining `StandardScaler` with a feed-forward `MLPClassifier`.
 - **Architecture:** `5 inputs -> 16 hidden neurons (ReLU) -> 8 hidden neurons (ReLU) -> 3 output neurons (Softmax)`.
 - **Optimization & Regularization:** `adam` ($\eta = 0.001$), `random_state=42`, early stopping enabled (15% validation fraction, patience 25). Converged in **79 iterations** with final cross-entropy loss **0.36699**.
-- **Inference Separation:** Neither `app.py` nor `index.html` performs any model training at runtime; `app.py` calls `predict()` strictly on the saved Step 3 pipeline.
+- **Inference Separation & UI Distinction:** Neither `app.py` nor `index.html` trains any model at runtime. Specifically, **`app.py` (`python -m streamlit run app.py`) is the actual saved-model ANN interface**, loading and calling `predict()` on `models/ann_student_performance.pkl` (`src/product_predict.py`), whereas **`index.html` is a static client-side HTML/JS heuristic preview** running an in-browser weighted/penalty approximation for layout presentation without executing `.pkl`.
 
 ### Comparison Baseline (Step 4 Deterministic Weighted Rule)
 - **Formula:**
@@ -125,15 +125,16 @@ Both models and the majority-class reference were evaluated on the identical **1
 
 ## 8. Application, Validation & Conclusion
 
-- **Interfaces:**
-  - **Streamlit Application (`app.py`):** Runs `load_model()` and `predict_one()` via `src/product_predict.py`, provides slider + manual numeric inputs, Side-by-Side Baseline vs ANN comparison, 0–100 scale, and indicator contribution chart.
-  - **Standalone Web Interface (`index.html` & `presentation/index.html`):** Client-side responsive dashboard with dark/light toggle, custom `404.html`, direct typing + sliders, and instant validation guardrails.
+- **Saved-Model App vs. Heuristic Web Page:**
+  - **Actual Saved-Model Application (`app.py`, `localhost:8501`):** Runs `load_model()` and `predict_one()` via `src/product_predict.py` against `models/ann_student_performance.pkl` (`StandardScaler` + `MLPClassifier`), enforces missing-model halt/recovery (`st.error` + `st.stop()` when `.pkl`/metadata are missing), provides slider + manual numeric inputs, Side-by-Side Baseline vs ANN comparison, 0–100 scale, indicator contribution chart, and prediction CSV export (`Download prediction CSV`).
+  - **Static Heuristic Web Page (`index.html` & `presentation/index.html`, `localhost:8000`):** Self-contained client-side HTML/JS browser dashboard with dark/light toggle, custom `404.html`, direct typing + sliders, and instant validation guardrails; uses a client-side JavaScript heuristic approximation and does **not** load `models/ann_student_performance.pkl`.
 - **Automated Verification Evidence:**
-  - `python -m unittest -v test_product_predict`: **5/5 tests PASS (`OK`)** — covers normal input, 0/100 and 0/10 boundaries, negative values, out-of-range/non-numeric strings, and missing fields.
-  - `python src/compare_step6_predictions.py`: **PASS** — confirms exact match on all 5 numeric inputs, predicted class (`low`), and label between `data/reports/step5_ui_reference_prediction.csv` and `data/reports/step6_ui_prediction.csv`.
-  - `python -m pytest tests`: **18/18 tests PASS** across dataset and baseline suites.
-  - Fresh-environment verification log saved in `data/reports/step7_fresh_check.txt` and `data/reports/step8_final_checks.txt`.
-- **Conclusion & Next Steps:** The SC03 pipeline delivers a reproducible, validated decision-support prototype ready for demonstration. Before institutional deployment, future work should replace synthetic training rows with IRB-approved anonymized university records, isolate median imputation cleanly inside the cross-validation/split boundary, and audit demographic fairness via `protected_attributes.csv`.
+  - `python -m unittest -v test_product_predict`: **7/7 tests PASS (`OK`)** — covers normal input, 0/100 and 0/10 boundaries, negative values, out-of-range/non-numeric strings, missing fields, automated missing-model recovery, and 5-case app/script CSV parity.
+  - `python src/compare_step6_predictions.py --multi`: **PASS (5/5 cases)** across `STU-07286` (`low`), `STU-004` (`medium`), `STU-005` (`medium`), `STU-003` (`high`), and `STU-001` (`low`), alongside single-row check (`step5_ui_reference_prediction.csv` vs `step6_ui_prediction.csv`).
+  - `python -m pytest tests`: **19/19 tests PASS** across dataset pipeline (including `test_prepare_data_fits_imputation_only_on_train`) and baseline suites.
+  - Missing-model recovery evidence (`T07-T08`) captured live in `docs/evidence/step6/t07_missing_model_error.png`, `t08_missing_model_recovered.png`, and `missing_model_recovery_log.txt`.
+  - Fresh-environment verification log saved in `data/reports/step7_fresh_check.txt`.
+- **Conclusion & Remaining Future Work:** The SC03 pipeline delivers a reproducible, validated decision-support prototype ready for demonstration, with the Step 2 train-only post-split imputation fix (`src/prepare_data.py`), live missing-model recovery (`app.py`), and multi-case parity checks already completed and merged. Before institutional deployment, remaining future work is prospective validation on IRB-approved anonymized university records paired with a demographic fairness audit via `protected_attributes.csv`.
 
 ---
 

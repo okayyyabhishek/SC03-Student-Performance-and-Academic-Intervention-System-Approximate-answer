@@ -207,19 +207,20 @@ python -m pip check
 
 # Run final automated verification suite
 python -m unittest -v test_product_predict
-python src/compare_step6_predictions.py
+python src/compare_step6_predictions.py --multi
 python -m pytest tests
 
-# Launch Streamlit App (http://localhost:8501) or static web portal (index.html)
+# Launch ACTUAL Saved-Model Streamlit App (http://localhost:8501 -> runs models/ann_student_performance.pkl)
 python -m streamlit run app.py
+# (Optional static client-side heuristic dashboard preview: python -m http.server 8000 -> http://localhost:8000)
 ```
 
-**First User Action & Expected Output:**
-1. Open `http://localhost:8501` (or `index.html` via `python -m http.server 8000` at `http://localhost:8000`).
-2. Select **`STU-004`** (default borderline case) or click **Run Assessment**.
-   - **Rule-Based Baseline:** `Medium` (`score 61.7`, `50 to <70`) $\rightarrow$ `Mentoring or study plan`.
-   - **Neural Network (ANN):** `High` (for `STU-004` / low assessment cases) $\rightarrow$ `Faculty consultation`.
-   - **Invalid Input Check:** Select `STU-BAD` or enter attendance `112` / engagement `15` $\rightarrow$ application blocks prediction and shows clear field range error.
+**First User Action & Expected Output (`app.py` Saved-Model Interface):**
+1. Open `http://localhost:8501` (`app.py`, which loads `models/ann_student_performance.pkl` via `src/product_predict.py`; note `index.html` on port `8000` is a static browser heuristic preview without `.pkl` inference).
+2. Test simulated profiles (e.g., `STU-07286`, `STU-004`, `STU-003`) or click **Run Assessment**.
+   - **`STU-004` (`78, 48, 52, 9, 45`):** Both Rule-Based Baseline (`score 61.7`, `50 to <70`) and Step 3 `MLPClassifier` return `Medium` (`Mentoring or study plan support`).
+   - **`STU-003` (`55, 35, 30, 3, 40`):** Both return `High` (`Immediate faculty consultation & follow-up`).
+   - **Invalid Input Check:** Enter `engagement_score=15` (`app.py`) or `STU-BAD` (`index.html`) $\rightarrow$ application blocks prediction and shows clear field range error.
 3. **Key Deliverables & Evidence Paths:**
    - Final Report: [`report/final_report.md`](report/final_report.md) & [`report/final_report.pdf`](report/final_report.pdf)
    - Presentation (8 slides): [`presentation/project_presentation.pptx`](presentation/project_presentation.pptx) & [`presentation/project_presentation.pdf`](presentation/project_presentation.pdf)
