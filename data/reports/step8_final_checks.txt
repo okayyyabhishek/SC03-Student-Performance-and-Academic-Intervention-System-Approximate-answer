@@ -7,7 +7,7 @@ test_negative_measurement (test_product_predict.ValidationTests.test_negative_me
 test_normal (test_product_predict.ValidationTests.test_normal) ... ok
 
 ----------------------------------------------------------------------
-Ran 7 tests in 1.122s
+Ran 7 tests in 0.993s
 
 OK
 PASS: All five inputs, the predicted class and the label match.
@@ -28,4 +28,4 @@ collected 19 items
 tests\test_baseline.py ........                                          [ 42%]
 tests\test_dataset.py ...........                                        [100%]
 
-============================= 19 passed in 3.81s ==============================
+============================= 19 passed in 3.85s ==============================

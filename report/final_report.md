@@ -133,7 +133,9 @@ Both models and the majority-class reference were evaluated on the identical **1
   - `python src/compare_step6_predictions.py --multi`: **PASS (5/5 cases)** across `STU-07286` (`low`), `STU-004` (`medium`), `STU-005` (`medium`), `STU-003` (`high`), and `STU-001` (`low`), alongside single-row check (`step5_ui_reference_prediction.csv` vs `step6_ui_prediction.csv`).
   - `python -m pytest tests`: **19/19 tests PASS** across dataset pipeline (including `test_prepare_data_fits_imputation_only_on_train`) and baseline suites.
   - Missing-model recovery evidence (`T07-T08`) captured live in `docs/evidence/step6/t07_missing_model_error.png`, `t08_missing_model_recovered.png`, and `missing_model_recovery_log.txt`.
-  - Fresh-environment verification log saved in `data/reports/step7_fresh_check.txt`.
+  - Fresh saved-model Step 8 Streamlit (`app.py`) live demo captures & transcript recorded in `docs/evidence/step8/step8_app_stu07286_low.png`, `step8_app_stu01217_ann_divergence.png` (showing Baseline `Medium` `55.8` vs Saved `.pkl` ANN `High`), `step8_app_boundary_att0_high.png`, and `data/reports/step8_demo_transcript.txt`.
+  - Complete project showcase post text, public GitHub URL, synthetic limits, and required credits (`Abhishek`, `Saumya Rawat`, `Aman Sharma`, `Riya Gupta`, Faculty Guide `Bipul Shahi`, `Galgotias University`) are documented visibly in `docs/STEP-8.md` (`step-8-final-demo` branch) without placeholders.
+  - Fresh-environment verification log saved in `data/reports/step7_fresh_check.txt` and `data/reports/step8_final_checks.txt`.
 - **Conclusion & Remaining Future Work:** The SC03 pipeline delivers a reproducible, validated decision-support prototype ready for demonstration, with the Step 2 train-only post-split imputation fix (`src/prepare_data.py`), live missing-model recovery (`app.py`), and multi-case parity checks already completed and merged. Before institutional deployment, remaining future work is prospective validation on IRB-approved anonymized university records paired with a demographic fairness audit via `protected_attributes.csv`.
 
 ---

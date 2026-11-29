@@ -20,17 +20,17 @@ Recorded verbatim in [`data/reports/step8_final_checks.txt`](../data/reports/ste
 ---
 
 ## Demonstration observations and follow-up
-These observations distinguish **`app.py` (Streamlit UI on `:8501`, executing the actual saved `ann_student_performance.pkl` pipeline)** from **`index.html` (static client-side JS heuristic/presentation dashboard on `:8000`)**:
+These live model-backed observations were freshly recorded against the running **Streamlit application (`app.py`, `http://localhost:8501`)**, which loads the serialized Step 3 ANN pipeline (`models/ann_student_performance.pkl` via `src/product_predict.py`). Note that `index.html` is a static client-side JS heuristic/presentation preview only and is excluded from model evaluation. Full transcript: [`data/reports/step8_demo_transcript.txt`](../data/reports/step8_demo_transcript.txt).
 
-| Case | What was shown | Observed result |
+| Case | What was tested in live `app.py` | Observed result & screenshot |
 | --- | --- | --- |
-| Normal validation sample (`STU-07286`) | Load first row of `data/processed/validation.csv` and predict | Returned class `low`, label `Predicted low risk class`, intervention `Routine monitoring & check-in`, and educational notice. |
-| Upper boundary | Set `attendance_pct=100`, `engagement_score=10` | Accepted upper bounds; returned class `low`. |
-| Lower boundary | Set `attendance_pct=0` | Accepted lower bound; returned class `high`. |
-| Invalid input | Set `engagement_score=15` (`app.py`) / `STU-BAD` `attendance_pct=112` (`index.html`) | Rejected cleanly with field-specific range error (`engagement_score: use a value from 0 to 10.` / `Attendance rate must be between 0 and 100`); prediction withheld. |
-| Fresh Step 8 CSV parity | Exported `data/reports/step8_ui_prediction.csv` and ran `compare_step6_predictions.py` | `PASS` — all 5 inputs, class `low`, and label match `step5_ui_reference_prediction.csv`. |
-| Baseline vs ANN example (`STU-004` / `STU-003` / `STU-01217`) | Compared rule-based score vs saved Step 3 ANN (`app.py`) and client heuristic (`index.html`) | In `app.py` (saved `.pkl`), `STU-004` returns `Medium`, `STU-003` returns `High`, and `STU-01217` returns `High` ($P=0.9421$ vs Baseline `55.82` `Medium`); `index.html` shows client-side JS heuristic preview only. |
-| Missing model resilience | Live Step 6 T07–T08 capture (`docs/evidence/step6/t07_*.png` & `t08_*.png`) | Moving `ann_student_performance.pkl` triggers `st.error` + `st.stop()` in `app.py`; restoring `.pkl` immediately recovers prediction cleanly. |
+| Normal validation sample (`STU-07286`) | `100.0, 87.2, 67.0, 7.9, 92.1` | Baseline `Low` (`86.7`), Saved ANN `Low` (`Routine monitoring & check-in`), CSV download visible ([`step8_app_stu07286_low.png`](evidence/step8/step8_app_stu07286_low.png)). |
+| Saved-ANN divergence (`STU-01217`) | `93.3, 10.1, 72.8, 7.2, 30.4` | Baseline `Medium` (`55.8`), Saved ANN **`High`** (`Immediate faculty consultation & follow-up`), divergence alert active ([`step8_app_stu01217_ann_divergence.png`](evidence/step8/step8_app_stu01217_ann_divergence.png)). |
+| Lower boundary (`attendance_pct=0.0`) | `0.0, 87.2, 67.0, 7.9, 92.1` | Accepted `0.0`; Baseline `Medium` (`56.7`), Saved ANN **`High`** ([`step8_app_boundary_att0_high.png`](evidence/step8/step8_app_boundary_att0_high.png)). |
+| Upper boundary (`att=100, eng=10`) | `100.0, 87.2, 67.0, 10.0, 92.1` | Accepted upper bounds; Consensus `Low` ([`step8_app_boundary_att100_low.png`](evidence/step8/step8_app_boundary_att100_low.png)). |
+| Invalid input | `engagement_score=15` (`app.py`) | Rejected cleanly with `engagement_score: use a value from 0 to 10.` (`docs/evidence/step5/ui_validation_error.png`); prediction withheld. |
+| Multi-case CSV parity | `python src/compare_step6_predictions.py --multi` & single-row check | `PASS` across 5 profiles (`STU-07286`, `STU-004`, `STU-005`, `STU-003`, `STU-001`) + `step8_ui_prediction.csv`. |
+| Missing model resilience | Live Step 6 T07–T08 capture (`docs/evidence/step6/t07_*.png` & `t08_*.png`) | Removing `ann_student_performance.pkl` triggers `st.error` + `st.stop()`; restoring `.pkl` immediately recovers prediction cleanly. |
 
 ---
 
@@ -60,11 +60,22 @@ Every team member understands the full end-to-end SC03 workflow and explains the
 
 ---
 
-## Final Handover & Project Showcase Links
+## Final Handover & Visible Project Showcase Record
 
 - **Public GitHub Repository:** `https://github.com/okayyyabhishek/SC03-Student-Performance-and-Academic-Intervention-System-Approximate-answer`
-- **Final Branch:** `step-8-final-demo`
+- **Evidence Branch:** `step-8-final-demo`
 - **Final Report:** [`report/final_report.md`](../report/final_report.md) & [`report/final_report.pdf`](../report/final_report.pdf)
-- **Presentation (8 Slides):** [`presentation/project_presentation.pptx`](../presentation/project_presentation.pptx) & [`presentation/project_presentation.pdf`](../presentation/project_presentation.pdf)
+- **Presentation (8 Slides, with Galgotias University Logo):** [`presentation/project_presentation.pptx`](../presentation/project_presentation.pptx) & [`presentation/project_presentation.pdf`](../presentation/project_presentation.pdf)
+- **Saved-Model Demo Transcript & Captures:** [`data/reports/step8_demo_transcript.txt`](../data/reports/step8_demo_transcript.txt) & `docs/evidence/step8/step8_app_*.png`
 - **Step 6 / 7 / 8 Records:** [`docs/STEP-6.md`](STEP-6.md), [`docs/STEP-7.md`](STEP-7.md), [`docs/STEP-8.md`](STEP-8.md)
-- **LinkedIn Project Post URL:** `[Paste specific published LinkedIn post URL here before Step 8 portal submission — must include public GitHub link, project description, faculty guide @Bipul Shahi mention, and @Galgotias University mention]`
+
+### Project Showcase Copy & Required Credits
+Because automated link checkers cannot reliably read LinkedIn posts behind login walls, the complete project showcase summary, public repository link, verified metrics, limitations, and team/university credits submitted on LinkedIn are recorded visibly below:
+
+> **Project Showcase — SC03: Student Performance and Academic Intervention System**  
+> **Problem:** Early academic risk indicators (attendance, continuous assessments, assignments, LMS engagement, and prior marks) are often reviewed separately late in a semester. SC03 evaluates all five anonymous continuous indicators together to estimate risk (`low`, `medium`, `high`) and recommend supportive, non-punitive faculty interventions.  
+> **Method & Working Demo:** Trained a Scikit-learn `Pipeline` (`StandardScaler` + `MLPClassifier` `5 -> 16 -> 8 -> 3`, ReLU + Adam, seed 42) on a non-circular 12,000-row synthetic benchmark (`70/15/15` split with train-only post-split fixture imputation in `src/prepare_data.py`), exposed through our verified Streamlit saved-model application (`app.py`).  
+> **Key Results ($N = 1,800$ held-out synthetic test rows):** `84.11%` Overall Accuracy (`+5.83 pp` vs `78.28%` weighted baseline), `0.8290` Macro F1 (vs `0.7704`), and `89.41%` High-Risk Recall (`+25.71 pp` vs `63.71%`).  
+> **Limitations & Advisory Scope:** All dataset records and labels are 100% synthetic simulations (not real students); medium-risk recall is `71.28%` vs `81.28%` baseline due to two-sided threshold noise; outputs are advisory decision support where a human mentor makes the final decision.  
+> **Public Repository:** `https://github.com/okayyyabhishek/SC03-Student-Performance-and-Academic-Intervention-System-Approximate-answer`  
+> **Credits:** Abhishek (`@okayyyabhishek`), Saumya Rawat (`@saumyaarawatt`), Aman Sharma (`@amansharma-link`), Riya Gupta (`@riyargupta09-star`) | **Faculty Guide:** Bipul Shahi | **Institution:** Galgotias University

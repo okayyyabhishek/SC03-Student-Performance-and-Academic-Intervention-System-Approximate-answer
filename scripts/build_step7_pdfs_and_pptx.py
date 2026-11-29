@@ -745,8 +745,10 @@ def build_final_report_pdf(out_path: Path):
         "<b>Saved-Model Application vs. Heuristic Web Page:</b> <b>app.py</b> (Streamlit, localhost:8501) is the actual saved-model ANN interface "
         "— it calls load_model() and predict_one() (src/product_predict.py) against models/ann_student_performance.pkl and stops cleanly if artifacts are missing (T07-T08). "
         "By contrast, <b>index.html</b> (localhost:8000) is a static client-side HTML/JS heuristic preview for layout demonstration and does NOT execute the serialized .pkl ANN. "
+        "A fresh model-backed Step 8 demonstration of app.py (including STU-01217 where Baseline predicts Medium 55.8 while saved MLPClassifier predicts High, plus STU-07286 and boundary 0/100 cases) is captured in docs/evidence/step8/ and data/reports/step8_demo_transcript.txt. "
         "Automated tests pass: python -m unittest -v test_product_predict (7/7 OK), python src/compare_step6_predictions.py --multi (5/5 cases PASS across STU-07286, STU-004, STU-005, STU-003, STU-001), "
         "and python -m pytest tests (19/19 PASS, including post-split train-only imputation verification). "
+        "Complete visible showcase attribution (public GitHub repo, project description, metrics, team members, Faculty Guide Bipul Shahi, and Galgotias University) is recorded in docs/STEP-8.md with zero placeholders. "
         "<b>Remaining Future Work:</b> Because all records are synthetic parametric simulations, prospective evaluation on IRB-approved institutional cohorts and fairness auditing via protected_attributes.csv are required before live advising deployment.",
         body,
     ))

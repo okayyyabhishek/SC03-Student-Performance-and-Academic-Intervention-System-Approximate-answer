@@ -1,0 +1,28 @@
+SC03 Step 8 Fresh Model-Backed Streamlit Demo Transcript (2026-11-29 11:30:34)
+Interface Tested: app.py (Streamlit app running models/ann_student_performance.pkl via src/product_predict.py)
+Note: index.html is explicitly excluded from model evaluation (uses client-side JS heuristic only).
+----------------------------------------------------------------------------------------
+[STU-07286 (Normal Low Risk)]
+  Inputs: [100, 87.2, 67, 7.9, 92.1]
+  Live app.py Baseline Box: RULE-BASED BASELINE Low score 86.7 (>=70) Action: Routine monitoring & check-in
+  Live app.py Neural ANN Box: NEURAL NETWORK (ANN) Low MLPClassifier Action: Routine monitoring & check-in
+  product_predict.py ref: low (Predicted low risk class) | Download CSV button visible=True
+  Screenshot saved: docs\evidence\step8\step8_app_stu07286_low.png
+[STU-01217 (Saved ANN Divergence: High vs Baseline Medium)]
+  Inputs: [93.3, 10.1, 72.8, 7.2, 30.4]
+  Live app.py Baseline Box: RULE-BASED BASELINE Medium score 55.8 (50 to <70) Action: Mentoring or structured study plan
+  Live app.py Neural ANN Box: NEURAL NETWORK (ANN) High MLPClassifier Action: Immediate faculty consultation & follow-up
+  product_predict.py ref: high (Predicted high risk class) | Download CSV button visible=True
+  Screenshot saved: docs\evidence\step8\step8_app_stu01217_ann_divergence.png
+[Boundary Low (attendance_pct=0.0)]
+  Inputs: [0, 87.2, 67, 7.9, 92.1]
+  Live app.py Baseline Box: RULE-BASED BASELINE Medium score 56.7 (50 to <70) Action: Mentoring or structured study plan
+  Live app.py Neural ANN Box: NEURAL NETWORK (ANN) High MLPClassifier Action: Immediate faculty consultation & follow-up
+  product_predict.py ref: high (Predicted high risk class) | Download CSV button visible=True
+  Screenshot saved: docs\evidence\step8\step8_app_boundary_att0_high.png
+[Boundary High (attendance_pct=100.0, engagement_score=10.0)]
+  Inputs: [100, 87.2, 67, 10, 92.1]
+  Live app.py Baseline Box: RULE-BASED BASELINE Low score 88.8 (>=70) Action: Routine monitoring & check-in
+  Live app.py Neural ANN Box: NEURAL NETWORK (ANN) Low MLPClassifier Action: Routine monitoring & check-in
+  product_predict.py ref: low (Predicted low risk class) | Download CSV button visible=True
+  Screenshot saved: docs\evidence\step8\step8_app_boundary_att100_low.png
