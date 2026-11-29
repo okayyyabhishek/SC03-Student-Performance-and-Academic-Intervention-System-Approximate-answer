@@ -1,0 +1,9 @@
+SC03 Step 6 Reproducible Missing-Model Recovery Log (2026-11-29 11:09:04)
+------------------------------------------------------------------------
+1. Before test: ann_student_performance.pkl exists = True
+2. Temporarily moved model to ann_student_performance.pkl.bak_test; exists = False
+3. load_model() raised FileNotFoundError: Saved model or metadata is missing. Restore your Step 3 files.
+4. Live app.py alert rendered: 'The saved model could not be loaded: Saved model or metadata is missing. Restore your Step 3 files.'
+5. Restored ann_student_performance.pkl; exists = True
+6. load_model() + predict_one(STU-07286) recovered -> low (Predicted low risk class)
+7. Live app.py reloaded and predicted STU-07286 cleanly (t08_missing_model_recovered.png).
