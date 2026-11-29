@@ -1,0 +1,6 @@
+case_id,predicted_class,label,intervention,notice,attendance_pct,assessment_pct,assignment_pct,engagement_score,prior_performance_pct
+STU-07286,low,Predicted low risk class,Routine monitoring & check-in,Educational prediction only. This decision-support output does not replace human mentor evaluation or constitute official disciplinary action.,100.0,87.2,67.0,7.9,92.1
+STU-004,medium,Predicted medium risk class,Mentoring or study plan support,Educational prediction only. This decision-support output does not replace human mentor evaluation or constitute official disciplinary action.,78.0,48.0,52.0,9.0,45.0
+STU-005,medium,Predicted medium risk class,Mentoring or study plan support,Educational prediction only. This decision-support output does not replace human mentor evaluation or constitute official disciplinary action.,70.0,60.0,60.0,5.0,60.0
+STU-003,high,Predicted high risk class,Immediate faculty consultation & follow-up,Educational prediction only. This decision-support output does not replace human mentor evaluation or constitute official disciplinary action.,55.0,35.0,30.0,3.0,40.0
+STU-001,low,Predicted low risk class,Routine monitoring & check-in,Educational prediction only. This decision-support output does not replace human mentor evaluation or constitute official disciplinary action.,92.0,84.0,88.0,8.0,81.0

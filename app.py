@@ -126,7 +126,10 @@ st.markdown(CLEAN_CSS, unsafe_allow_html=True)
 # Data & Model Setup
 # -----------------------------------------------------------------------------
 DATA_PATH = ROOT / "data" / "sample_input.csv"
+VAL_PATH = ROOT / "data" / "processed" / "validation.csv"
 INVALID_PATH = ROOT / "data" / "invalid_cases.csv"
+MODEL_ARTIFACT = ROOT / "models" / "ann_student_performance.pkl"
+META_ARTIFACT = ROOT / "models" / "ann_model_metadata.json"
 
 
 @st.cache_resource
@@ -134,18 +137,36 @@ def get_model():
     return load_model()
 
 
-try:
-    model = get_model()
-    model_loaded = True
-except Exception as err:
-    model = None
-    model_loaded = False
-    model_err = str(err)
+model = None
+model_loaded = False
+model_err = ""
+if not MODEL_ARTIFACT.is_file() or not META_ARTIFACT.is_file():
+    get_model.clear()
+    model_err = "Saved model or metadata is missing. Restore your Step 3 files."
+else:
+    try:
+        model = get_model()
+        model_loaded = True
+    except Exception as err:
+        get_model.clear()
+        model_err = str(err)
+
+if not model_loaded:
+    st.error(f"The saved model could not be loaded: {model_err}")
+    st.info(
+        "Restore Step 3 artifacts (`models/ann_student_performance.pkl` and "
+        "`models/ann_model_metadata.json`) and reload the application."
+    )
+    st.stop()
 
 
 samples_df = pd.DataFrame()
 if DATA_PATH.is_file():
     samples_df = pd.read_csv(DATA_PATH)
+
+val_first_df = pd.DataFrame()
+if VAL_PATH.is_file():
+    val_first_df = pd.read_csv(VAL_PATH, nrows=1)
 
 invalid_df = pd.DataFrame()
 if INVALID_PATH.is_file():
@@ -154,6 +175,10 @@ if INVALID_PATH.is_file():
 record_choices = []
 if not samples_df.empty:
     record_choices.extend(samples_df["record_id"].tolist())
+if not val_first_df.empty:
+    for rid in val_first_df["record_id"].tolist():
+        if rid not in record_choices:
+            record_choices.append(rid)
 if not invalid_df.empty:
     record_choices.extend(invalid_df["record_id"].tolist())
 record_choices.append("Custom / Manual entry")
@@ -223,6 +248,8 @@ def on_record_change():
     matched = None
     if not samples_df.empty and rec in samples_df["record_id"].values:
         matched = samples_df[samples_df["record_id"] == rec].iloc[0]
+    elif not val_first_df.empty and rec in val_first_df["record_id"].values:
+        matched = val_first_df[val_first_df["record_id"] == rec].iloc[0]
     elif not invalid_df.empty and rec in invalid_df["record_id"].values:
         matched = invalid_df[invalid_df["record_id"] == rec].iloc[0]
 
@@ -326,22 +353,15 @@ with col_results:
 
     base_band, base_score, base_rule, base_interv = calculate_baseline(att, ass, asg, eng, pri)
 
-    neural_band = "Medium"
-    neural_interv = "Mentoring or study plan support"
+    val_strs = {k: str(v) for k, v in clean_inputs.items()}
+    n_res = predict_one(model, val_strs)
+    neural_band = n_res["predicted_class"].capitalize()
+    neural_interv = n_res["intervention"]
     neural_score = 60.0
-    if model_loaded:
-        try:
-            val_strs = {k: str(v) for k, v in clean_inputs.items()}
-            n_res = predict_one(model, val_strs)
-            neural_band = n_res["predicted_class"].capitalize()
-            neural_interv = n_res["intervention"]
-
-            if hasattr(model, "predict_proba"):
-                probs = model.predict_proba(pd.DataFrame([[clean_inputs[k] for k in FEATURES]], columns=FEATURES))[0]
-                prob_dict = dict(zip(model.classes_, probs))
-                neural_score = round(prob_dict.get("low", 0.0) * 85 + prob_dict.get("medium", 0.0) * 60 + prob_dict.get("high", 0.0) * 35, 1)
-        except Exception as e:
-            neural_interv = str(e)
+    if hasattr(model, "predict_proba"):
+        probs = model.predict_proba(pd.DataFrame([[clean_inputs[k] for k in FEATURES]], columns=FEATURES))[0]
+        prob_dict = dict(zip(model.classes_, probs))
+        neural_score = round(prob_dict.get("low", 0.0) * 85 + prob_dict.get("medium", 0.0) * 60 + prob_dict.get("high", 0.0) * 35, 1)
 
     # Color highlights
     b_col = "#10b981" if base_band == "Low" else "#f59e0b" if base_band == "Medium" else "#ef4444"
@@ -454,35 +474,35 @@ with col_results:
             left_cell = f'<div style="background: #10b981; height: 14px; width: {pct_w}%; float: right; border-radius: 2px;"></div>'
             right_cell = '<div style="width: 100%; height: 14px;"></div>'
 
-        chart_rows += f"""
-        <tr style="height: 22px;">
-            <td style="text-align: right; font-size: 11px; color: #cbd5e1; padding-right: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{feat_name}</td>
-            <td style="border-right: 2px solid rgba(255,255,255,0.25); padding: 0;">{left_cell}</td>
-            <td style="padding: 0;">{right_cell}</td>
-        </tr>
-        """
+        chart_rows += (
+            f'<tr style="height: 22px;">'
+            f'<td style="text-align: right; font-size: 11px; color: #cbd5e1; padding-right: 10px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;">{feat_name}</td>'
+            f'<td style="border-right: 2px solid rgba(255,255,255,0.25); padding: 0;">{left_cell}</td>'
+            f'<td style="padding: 0;">{right_cell}</td>'
+            f"</tr>"
+        )
 
     st.markdown(
-        f"""
-        <div style="background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 12px 16px; margin-bottom: 12px;">
-            <div style="font-size: 12px; font-weight: 700; color: #f1f5f9; margin-bottom: 8px;">How each indicator affects the assessment:</div>
-            <table style="width: 100%; table-layout: fixed; border-collapse: collapse;">
-                <thead>
-                    <tr style="font-size: 10px; color: #94a3b8; text-transform: uppercase;">
-                        <th style="width: 34%;"></th>
-                        <th style="width: 33%; text-align: right; padding-right: 8px; color: #34d399; white-space: nowrap;">← Lowers Risk</th>
-                        <th style="width: 33%; text-align: left; padding-left: 8px; color: #f87171; white-space: nowrap;">Raises Risk →</th>
-                    </tr>
-                </thead>
-                <tbody>
-                    {chart_rows}
-                </tbody>
-            </table>
-        </div>
-        """,
+        '<div style="background: #1e293b; border: 1px solid #334155; border-radius: 10px; padding: 12px 16px; margin-bottom: 12px;">'
+        '<div style="font-size: 12px; font-weight: 700; color: #f1f5f9; margin-bottom: 8px;">How each indicator affects the assessment:</div>'
+        '<table style="width: 100%; table-layout: fixed; border-collapse: collapse;">'
+        '<thead><tr style="font-size: 10px; color: #94a3b8; text-transform: uppercase;">'
+        '<th style="width: 34%;"></th>'
+        '<th style="width: 33%; text-align: right; padding-right: 8px; color: #34d399; white-space: nowrap;">&larr; Lowers Risk</th>'
+        '<th style="width: 33%; text-align: left; padding-left: 8px; color: #f87171; white-space: nowrap;">Raises Risk &rarr;</th>'
+        "</tr></thead>"
+        f"<tbody>{chart_rows}</tbody>"
+        "</table></div>",
         unsafe_allow_html=True,
     )
 
-    st.caption("Faculty Notice: Indicators provide advisory decision support. A human mentor makes the final evaluation.")
+    st.caption("Simulated data notice: sample profiles are 100% synthetic (seed 42). Faculty mentors make every final evaluation.")
+    export_df = pd.DataFrame([n_res])
+    st.download_button(
+        "Download prediction CSV",
+        export_df.to_csv(index=False).encode("utf-8"),
+        file_name="step6_prediction.csv",
+        mime="text/csv",
+    )
 
     st.markdown("</div>", unsafe_allow_html=True)
