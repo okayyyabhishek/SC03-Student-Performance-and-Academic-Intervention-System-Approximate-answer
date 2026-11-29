@@ -75,6 +75,21 @@ def metric_row(y_true, y_pred, split_name: str) -> dict:
     }
 
 
+def predict_weighted_baseline(frame: pd.DataFrame) -> pd.Series:
+    """Compute Step 1/2 transparent linear weighted baseline predictions."""
+    scores = (
+        0.30 * frame["attendance_pct"]
+        + 0.30 * frame["assessment_pct"]
+        + 0.20 * frame["assignment_pct"]
+        + 0.10 * (frame["engagement_score"] * 10.0)
+        + 0.10 * frame["prior_performance_pct"]
+    )
+    preds = pd.Series("medium", index=frame.index)
+    preds[scores < 50.0] = "high"
+    preds[scores >= 70.0] = "low"
+    return preds
+
+
 def show_confusion_matrix(y_true, y_pred, split_name: str) -> None:
     labels = ["low", "medium", "high"]
     matrix = confusion_matrix(y_true, y_pred, labels=labels)
@@ -103,6 +118,7 @@ def show_confusion_matrix(y_true, y_pred, split_name: str) -> None:
 def main() -> None:
     print(f"Project folder: {PROJECT_ROOT}")
     print("SC03 STEP 3: ANN MODEL TRAINING AND EVALUATION")
+    print("NOTICE: All 12,000 records and risk_label targets are 100% synthetic (not real students).")
     print("-" * 50)
 
     train_data = load_split("train")
@@ -185,6 +201,53 @@ def main() -> None:
     show_confusion_matrix(y_validation, validation_predictions, "validation")
     show_confusion_matrix(y_test, test_predictions, "test")
 
+    # Simple Baseline Comparison & Weaker-Class (Medium) Analysis on Identical Test Rows
+    baseline_test_preds = predict_weighted_baseline(test_data)
+    majority_label = y_train.mode()[0]
+    majority_test_preds = pd.Series(majority_label, index=test_data.index)
+
+    def summarize_model(y_true, y_pred, model_name: str) -> dict:
+        recalls = recall_score(
+            y_true, y_pred, labels=["low", "medium", "high"], average=None, zero_division=0
+        )
+        f1s = f1_score(
+            y_true, y_pred, labels=["low", "medium", "high"], average=None, zero_division=0
+        )
+        precs = precision_score(
+            y_true, y_pred, labels=["low", "medium", "high"], average=None, zero_division=0
+        )
+        return {
+            "model": model_name,
+            "accuracy": round(float(accuracy_score(y_true, y_pred)), 4),
+            "macro_f1": round(float(f1_score(y_true, y_pred, average="macro", zero_division=0)), 4),
+            "low_recall": round(float(recalls[0]), 4),
+            "medium_recall": round(float(recalls[1]), 4),
+            "high_recall": round(float(recalls[2]), 4),
+            "medium_precision": round(float(precs[1]), 4),
+            "medium_f1": round(float(f1s[1]), 4),
+            "high_f1": round(float(f1s[2]), 4),
+        }
+
+    comparison_rows = [
+        summarize_model(y_test, majority_test_preds, f"Majority Baseline ({majority_label})"),
+        summarize_model(y_test, baseline_test_preds, "Simple Weighted Baseline"),
+        summarize_model(y_test, test_predictions, "Step 3 ANN (MLPClassifier)"),
+    ]
+    comparison_df = pd.DataFrame(comparison_rows)
+    comparison_df.to_csv(REPORT_DIR / "step3_baseline_comparison.csv", index=False)
+
+    cm_test = confusion_matrix(y_test, test_predictions, labels=["low", "medium", "high"])
+    medium_breakdown = {
+        "support": int(cm_test[1].sum()),
+        "correct_medium": int(cm_test[1, 1]),
+        "misclassified_as_low": int(cm_test[1, 0]),
+        "misclassified_as_high": int(cm_test[1, 2]),
+    }
+
+    print("\nSame Test Split Comparison (N = 1,800 synthetic rows):")
+    print(comparison_df.to_string(index=False))
+    print("\nWeaker Class Analysis (medium):", medium_breakdown)
+
     # Save evidence files
     metrics_df.to_csv(REPORT_DIR / "step3_ann_metrics.csv", index=False)
 
@@ -208,6 +271,11 @@ def main() -> None:
     metadata = {
         "technique": "feed-forward ANN / backpropagation (scikit-learn MLPClassifier)",
         "architecture": "5 inputs -> 16 hidden neurons -> 8 hidden neurons -> 3 output neurons (Softmax)",
+        "synthetic_data_notice": (
+            "All 12,000 records and risk_label targets are 100% synthetically generated via parametric "
+            "simulation (seed 42); results validate non-linear learning mechanics and do not establish "
+            "empirical student outcomes."
+        ),
         "features": FEATURES,
         "target": TARGET,
         "classes": list(ann_model.classes_),
@@ -218,6 +286,15 @@ def main() -> None:
         "validation_macro_f1": float(validation_metrics["f1_score"]),
         "test_accuracy": float(test_metrics["accuracy"]),
         "test_macro_f1": float(test_metrics["f1_score"]),
+        "weaker_class_analysis": {
+            "weakest_class": "medium",
+            **medium_breakdown,
+            "reason": (
+                "Medium risk spans a two-sided interior range [52.0, 68.0) with additive Gaussian noise "
+                "and fewer training samples (26.1%) than Low (44.5%) or High (29.4%)."
+            ),
+        },
+        "baseline_comparison_test": comparison_rows,
     }
 
     (MODEL_DIR / "ann_model_metadata.json").write_text(

@@ -1,0 +1,4 @@
+model,accuracy,macro_f1,low_recall,medium_recall,high_recall,medium_precision,medium_f1,high_f1
+Majority Baseline (low),0.445,0.2053,1.0,0.0,0.0,0.0,0.0,0.0
+Simple Weighted Baseline,0.7828,0.7704,0.8614,0.8128,0.6371,0.5593,0.6626,0.7712
+Step 3 ANN (MLPClassifier),0.8411,0.829,0.8814,0.7128,0.8941,0.6921,0.7023,0.8984

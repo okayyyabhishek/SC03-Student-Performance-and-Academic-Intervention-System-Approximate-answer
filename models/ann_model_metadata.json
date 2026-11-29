@@ -1,6 +1,7 @@
 {
   "technique": "feed-forward ANN / backpropagation (scikit-learn MLPClassifier)",
   "architecture": "5 inputs -> 16 hidden neurons -> 8 hidden neurons -> 3 output neurons (Softmax)",
+  "synthetic_data_notice": "All 12,000 records and risk_label targets are 100% synthetically generated via parametric simulation (seed 42); results validate non-linear learning mechanics and do not establish empirical student outcomes.",
   "features": [
     "attendance_pct",
     "assessment_pct",
@@ -20,5 +21,48 @@
   "validation_accuracy": 0.8494,
   "validation_macro_f1": 0.8352,
   "test_accuracy": 0.8411,
-  "test_macro_f1": 0.829
+  "test_macro_f1": 0.829,
+  "weaker_class_analysis": {
+    "weakest_class": "medium",
+    "support": 470,
+    "correct_medium": 335,
+    "misclassified_as_low": 84,
+    "misclassified_as_high": 51,
+    "reason": "Medium risk spans a two-sided interior range [52.0, 68.0) with additive Gaussian noise and fewer training samples (26.1%) than Low (44.5%) or High (29.4%)."
+  },
+  "baseline_comparison_test": [
+    {
+      "model": "Majority Baseline (low)",
+      "accuracy": 0.445,
+      "macro_f1": 0.2053,
+      "low_recall": 1.0,
+      "medium_recall": 0.0,
+      "high_recall": 0.0,
+      "medium_precision": 0.0,
+      "medium_f1": 0.0,
+      "high_f1": 0.0
+    },
+    {
+      "model": "Simple Weighted Baseline",
+      "accuracy": 0.7828,
+      "macro_f1": 0.7704,
+      "low_recall": 0.8614,
+      "medium_recall": 0.8128,
+      "high_recall": 0.6371,
+      "medium_precision": 0.5593,
+      "medium_f1": 0.6626,
+      "high_f1": 0.7712
+    },
+    {
+      "model": "Step 3 ANN (MLPClassifier)",
+      "accuracy": 0.8411,
+      "macro_f1": 0.829,
+      "low_recall": 0.8814,
+      "medium_recall": 0.7128,
+      "high_recall": 0.8941,
+      "medium_precision": 0.6921,
+      "medium_f1": 0.7023,
+      "high_f1": 0.8984
+    }
+  ]
 }
