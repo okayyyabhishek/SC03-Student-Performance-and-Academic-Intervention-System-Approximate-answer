@@ -7,10 +7,12 @@
 
 ---
 
-## User task
+## User task & Simulated Data Notice
 This interactive web application is designed for **academic faculty mentors, advisors, and course coordinators**. 
 
-The mentor enters five documented continuous academic indicators for an anonymous student:
+> **Simulated Data Notice:** All training, validation, and test datasets (`train.csv`, `validation.csv`, `test.csv` — 12,000 rows), target `risk_label` classifications, and sample rows loaded by **"Load one existing example"** (`STU-07286`) are **100% simulated synthetic data** generated in Step 2 (`src/pipeline/build_dataset.py`, `seed=42`). No real student observations or institutional records are used.
+
+The mentor enters five documented continuous academic indicators for a simulated or anonymous profile:
 1. `attendance_pct` — Lecture and lab session attendance rate (0.0% to 100.0%)
 2. `assessment_pct` — Continuous internal assessment and quiz score (0.0% to 100.0%)
 3. `assignment_pct` — Homework and lab assignment completion score (0.0% to 100.0%)
@@ -81,10 +83,11 @@ The system runs inference using our saved Step 3 Artificial Neural Network (ANN)
 
 ---
 
-## Screenshots and evidence
-- **Input Form State:** [`docs/evidence/step5/ui_input_form.png`](evidence/step5/ui_input_form.png) — Clean initial state displaying educational disclaimer, field labels with units (% and index), "Load one existing example" button, and prediction trigger.
-- **Successful Prediction Result:** [`docs/evidence/step5/ui_successful_result.png`](evidence/step5/ui_successful_result.png) — Evaluated sample `STU-07286`, showing plain-language banner `Predicted low risk class`, suggested supportive intervention `Routine monitoring & check-in`, prediction probabilities, input/output data table, and CSV download.
-- **Input Validation Error Handling:** [`docs/evidence/step5/ui_validation_error.png`](evidence/step5/ui_validation_error.png) — Graceful rejection of blank fields, negative values, and out-of-bounds inputs without crashing or unhandled traceback.
+## Actual Running-App Screenshots and Evidence
+All three UI captures below were recorded directly from the live running Streamlit application (`python -m streamlit run app.py`) without mockups:
+- **Input Form State:** [`docs/evidence/step5/ui_input_form.png`](evidence/step5/ui_input_form.png) — Actual initial Streamlit form showing title, decision-support warning banner, "Load one existing example" button, the 5 indicator inputs with units (`% 0-100`, `0-10 index`), and "Predict using saved ANN" submit button.
+- **Successful Prediction Result:** [`docs/evidence/step5/ui_successful_result.png`](evidence/step5/ui_successful_result.png) — Live evaluation of simulated sample `STU-07286`, showing `Predicted low risk class`, `Suggested Intervention: Routine monitoring & check-in`, `Model class: low`, ethical caption, output dataframe table, and "Download this result as CSV" button.
+- **Input Validation Error Handling:** [`docs/evidence/step5/ui_validation_error.png`](evidence/step5/ui_validation_error.png) — Live Streamlit error alert (`engagement_score: use a value from 0 to 10.`) rejecting out-of-range input (`15.0`) safely with prediction withheld.
 - **Automated Test Log:** [`docs/evidence/step5/test_results.txt`](evidence/step5/test_results.txt) — Verifiable terminal log of 5 passing unit tests (`unittest`), reference parity check script, and 18 passing regression tests (`pytest`).
 - **UI Reference CSV Artifact:** [`data/reports/step5_ui_reference_prediction.csv`](../data/reports/step5_ui_reference_prediction.csv) — Persisted reference prediction for identical input verification.
 
@@ -99,9 +102,9 @@ The system runs inference using our saved Step 3 Artificial Neural Network (ANN)
 ---
 
 ## Limitations and responsible use
-1. **Decision-Support Only:** This application is strictly an early-alert academic advisory tool. Model outputs are suggestions and must **never** be used to automate punitive grading, financial aid revocation, or disciplinary action.
-2. **Mandatory Human Faculty Review:** An academic mentor must review student context before initiating any intervention plan.
-3. **Cohort Generalization Boundaries:** The neural model was trained on historical institutional patterns. Significant shifts in course curriculum or grading schemes require recalibration and drift validation.
+1. **100% Simulated Training & Evaluation Data:** Both the underlying 12,000-record dataset and the Step 5 demonstration inputs (`STU-07286`) are **simulated synthetic data** generated from parametric rules (`seed=42`), **not historical institutional student records**. Software and pipeline validation here do not establish real-world institutional predictive efficacy; real deployment requires prospective IRB-approved validation and calibration on actual cohort data.
+2. **Decision-Support Only:** This application is strictly an early-alert academic advisory tool. Model outputs are suggestions and must **never** be used to automate punitive grading, financial aid revocation, or disciplinary action.
+3. **Mandatory Human Faculty Review:** An academic mentor must review student context before initiating any intervention plan.
 
 ---
 
@@ -109,7 +112,4 @@ The system runs inference using our saved Step 3 Artificial Neural Network (ANN)
 - **Abhishek (`@okayyyabhishek`) — Repository & Backend Lead:** Implemented `src/product_predict.py` inference pipeline, model loading logic, and environment configuration (`requirements-product-v1.txt`).
 - **Saumya Rawat (`@saumyaarawatt`) — Data & ML Lead:** Formulated input validation rules, checked feature ranges against Step 2 data distributions, and verified model class consistency.
 - **Aman Sharma (`@amansharma-link`) — Baseline & ML Support:** Built `src/check_product_prediction.py` consistency verification and validated feature-by-feature parity between UI and script outputs.
-- **Riya Gupta (`@riyargupta09-star`) — Testing & UI Lead:** Developed Streamlit interactive frontend (`app.py`), authored unit test suite (`test_product_predict.py`), executed boundary test cases, generated evidence screenshots, and compiled `docs/STEP-5.md`.
-
-ts/labels/intervention, and complete documentation with screenshots. |
-| **Completion note** | Product V1 delivered on branch step-5-product-v1. Features interactive Streamlit app (app.py) with 5-feature validation, Step 3 neural model inference, risk tier & supportive intervention outputs, CSV export, automated unit tests (test_product_predict.py, 5/5 PASS), reference check script (src/check_product_prediction.py), evidence screenshots in docs/evidence/step5/, and comprehensive documentation in docs/STEP-5.md. All 18 prior step regression tests pass. |
+- **Riya Gupta (`@riyargupta09-star`) — Testing & UI Lead:** Developed Streamlit interactive frontend (`app.py`), authored unit test suite (`test_product_predict.py`), executed boundary test cases, captured live running-app screenshots, and compiled `docs/STEP-5.md`.
