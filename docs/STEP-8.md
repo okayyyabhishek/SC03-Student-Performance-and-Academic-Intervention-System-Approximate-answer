@@ -3,8 +3,8 @@
 ## Project and checked version
 - **Project:** SC03 Student Performance and Academic Intervention System
 - **Branch:** `step-8-final-demo`, created from `step-7-final-documentation`
-- **Tested published code/documentation commit:** `0ddc9d9` *(Note: documentation commits adding `STEP-8.md` and `step8_final_checks.txt` carry a subsequent commit ID while keeping code, model, and reports identical to `0ddc9d9`)*
-- **Date:** 28 November 2026
+- **Tested published code/documentation commit:** `b799620` (with Step 2 train-only imputation fix, Step 6 live missing-model recovery & 5-case parity, and Galgotias logo in deck/report merged)
+- **Date:** 29 November 2026
 - **Status / Context:** Prepared for final submission and demonstration review. No faculty approval is claimed until formally reviewed and recorded on the portal.
 
 ---
@@ -12,15 +12,15 @@
 ## Final checks and repeatability
 Recorded verbatim in [`data/reports/step8_final_checks.txt`](../data/reports/step8_final_checks.txt):
 
-1. **Input validation unit tests (`python -m unittest -v test_product_predict`):** Ran 5 validation tests (`test_normal`, `test_boundaries`, `test_invalid_inputs`, `test_negative_measurement`, `test_missing_feature`) $\rightarrow$ **5/5 OK** (`Exit code: 0`).
-2. **Repeated CSV comparison (`python src/compare_step6_predictions.py data/reports/step5_ui_reference_prediction.csv data/reports/step8_ui_prediction.csv`):** Verified fresh Step 8 output (`data/reports/step8_ui_prediction.csv`) against Step 5 reference CSV on `STU-07286` $\rightarrow$ **`PASS: All five inputs, the predicted class and the label match. Class low - Predicted low risk class`**.
-3. **Core dataset & baseline tests (`python -m pytest tests`):** **18 passed in 8.64s** (`tests/test_baseline.py` and `tests/test_dataset.py`).
+1. **Input validation, missing-model recovery & parity unit tests (`python -m unittest -v test_product_predict`):** Ran 7 tests (`test_normal`, `test_boundaries`, `test_invalid_inputs`, `test_negative_measurement`, `test_missing_feature`, `test_missing_model_recovery`, `test_multi_case_app_script_parity`) $\rightarrow$ **7/7 OK** (`Exit code: 0`).
+2. **Repeated CSV comparison (`python src/compare_step6_predictions.py` & `--multi`):** Verified single-row parity (`data/reports/step8_ui_prediction.csv` vs `step5_ui_reference_prediction.csv`) AND **5-case live app/script parity** (`STU-07286`, `STU-004`, `STU-005`, `STU-003`, `STU-001`) $\rightarrow$ **PASS**.
+3. **Core dataset & baseline tests (`python -m pytest tests`):** **19 passed** (`tests/test_baseline.py` and `tests/test_dataset.py`, including `test_prepare_data_fits_imputation_only_on_train`).
 4. **Separate-environment verification:** Clean `.venv` check using `requirements-step7-runtime.txt` documented in [`data/reports/step7_fresh_check.txt`](../data/reports/step7_fresh_check.txt) (`No broken requirements found.`).
 
 ---
 
 ## Demonstration observations and follow-up
-These observations were recorded during final technical verification against commit `0ddc9d9` across the Streamlit app (`app.py`) and web interface (`index.html`):
+These observations distinguish **`app.py` (Streamlit UI on `:8501`, executing the actual saved `ann_student_performance.pkl` pipeline)** from **`index.html` (static client-side JS heuristic/presentation dashboard on `:8000`)**:
 
 | Case | What was shown | Observed result |
 | --- | --- | --- |
@@ -29,8 +29,8 @@ These observations were recorded during final technical verification against com
 | Lower boundary | Set `attendance_pct=0` | Accepted lower bound; returned class `high`. |
 | Invalid input | Set `engagement_score=15` (`app.py`) / `STU-BAD` `attendance_pct=112` (`index.html`) | Rejected cleanly with field-specific range error (`engagement_score: use a value from 0 to 10.` / `Attendance rate must be between 0 and 100`); prediction withheld. |
 | Fresh Step 8 CSV parity | Exported `data/reports/step8_ui_prediction.csv` and ran `compare_step6_predictions.py` | `PASS` — all 5 inputs, class `low`, and label match `step5_ui_reference_prediction.csv`. |
-| Baseline vs ANN example (`STU-004` / `STU-01217`) | Compared rule-based score vs Step 3 ANN on borderline/exam-collapse inputs | `STU-004`: Baseline `61.7` (`medium`) vs ANN (`high` warning example on dashboard); `STU-01217`: Baseline `55.82` (`medium`) vs ANN (`high`, $P=0.9421$). |
-| Missing model resilience | Preserved from Step 6 evidence (`docs/STEP-6.md`, test T07–T08) | App explains missing file and stops safely before rendering prediction form. |
+| Baseline vs ANN example (`STU-004` / `STU-003` / `STU-01217`) | Compared rule-based score vs saved Step 3 ANN (`app.py`) and client heuristic (`index.html`) | In `app.py` (saved `.pkl`), `STU-004` returns `Medium`, `STU-003` returns `High`, and `STU-01217` returns `High` ($P=0.9421$ vs Baseline `55.82` `Medium`); `index.html` shows client-side JS heuristic preview only. |
+| Missing model resilience | Live Step 6 T07–T08 capture (`docs/evidence/step6/t07_*.png` & `t08_*.png`) | Moving `ann_student_performance.pkl` triggers `st.error` + `st.stop()` in `app.py`; restoring `.pkl` immediately recovers prediction cleanly. |
 
 ---
 

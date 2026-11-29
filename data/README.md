@@ -63,7 +63,7 @@ Each field in the SC03 academic schema has been rigorously defined according to 
 - **Unit:** String token (`low`, `medium`, `high`).
 - **Allowed values for starter sample:** Exactly one of: `low`, `medium`, `high` (lowercase).
 - **Missing value policy:** **Reject record.**
-- **Source / Justification:** Derived from independent academic outcomes (e.g., course pass/fail/distinction status).
+- **Source / Justification:** Derived strictly from the synthetic generator's latent composite function (`composite_score - penalties + eta`), intentionally decoupled from the linear baseline formula so linear and neural models can be compared without circularity. In the 20-row hand-crafted starter file (`data/sample_input.csv`), labels are team-authored synthetic test cases.
 
 ---
 
@@ -85,7 +85,7 @@ Outputs are strictly decoupled from model internals when presented to different 
 
 ## 3. Starter Sample Composition (`data/sample_input.csv`)
 
-The 20 starter rows represent four distinct real-world student categories:
+The 20 starter rows represent four simulated student profile categories created for smoke testing:
 
 1. **Mandatory Golden Cases (Rows 1–5):**
    - `STU-001`: Consistently strong indicators across all areas $\implies$ `low` risk.
@@ -107,14 +107,14 @@ The 20 starter rows represent four distinct real-world student categories:
 - **Not Real Student Observations:** These records are **not empirical observations of real students** and do not represent actual student records from the Open University or any other educational institution. No real student data, human subject experiments, or institutional grading registries were accessed or downloaded.
 - **Design Inspiration (OULAD Attribution):** The Open University Learning Analytics Dataset (OULAD; Kuzilek, Hlosta, & Zdrahal, 2017) served strictly as **high-level conceptual and architectural design inspiration** for schema indicator definitions and telemetry names (e.g., analogizing LMS portal engagement to VLE interaction logs, and continuous assessment marks to TMA/CMA coursework evaluations). **None of the records, rows, features, or labels in this repository were downloaded from OULAD, nor is this dataset an extract, slice, or subset of OULAD.**
   - *Academic Reference for Design Inspiration:* Kuzilek, J., Hlosta, M., & Zdrahal, Z. (2017). *Open University Learning Analytics dataset*. Scientific Data, 4, 170171. https://doi.org/10.1038/sdata.2017.171
-- **Licensing & Project Terms:** **Dedicated Synthetic Capstone Benchmark (MIT License / Capstone Academic Use)**. Any previous or inherited Creative Commons Attribution 4.0 (CC BY 4.0) attribution that implied records were downloaded from OULAD is hereby replaced.
+- **Licence:** **MIT License (Synthetic Capstone Benchmark - Educational Decision Support)** (see repository [`LICENSE`](../LICENSE) and [`data/processed/manifest.json`](processed/manifest.json)). Because zero empirical records were taken from OULAD, OULAD licensing terms do not apply to this generated synthetic corpus.
 
 ### 4.2 Raw Test Fixture Explanation (`data/raw/student_performance_raw.csv`)
-- **Nature of the Raw File:** The 12,005-row file located at `data/raw/student_performance_raw.csv` is a **synthetically generated raw test fixture** created specifically to test, benchmark, and validate the automated data ingestion, validation, and cleaning pipeline (`src/prepare_data.py`). It is **not an original source record file** from an external institutional database.
+- **Nature of the Raw File:** The 12,005-row file located at `data/raw/student_performance_raw.csv` is a **synthetically generated raw test fixture** created specifically to test, benchmark, and validate deduplication and leakage-free imputation in `src/prepare_data.py`. It is **not an original source record file** from an external institutional database.
 - **Deliberately Introduced Test Conditions:**
-  - **Five Duplicate Rows:** Exactly 5 duplicate student records (1 high-risk, 4 medium-risk duplicates) were **artificially introduced / injected into the raw test fixture** to verify that the deduplication stage (`clean_data() -> drop_duplicates()`) reliably detects and purges duplicate telemetry without human intervention.
-  - **Sixty Missing Feature Cells:** Exactly 60 null values (12 missing cells in each of the 5 numerical feature columns, spanning 12 distinct rows) were **intentionally injected into the raw test fixture** to verify that the median-imputation logic in `src/prepare_data.py` correctly fills missing values prior to schema validation.
-- **Deduplication and Imputation Outcome:** After running `src/prepare_data.py`, all 5 duplicate rows are dropped and all 60 missing values are imputed, yielding the pristine 12,000-record benchmark dataset (`data/processed/dataset.csv`).
+  - **Five Duplicate Rows:** Exactly 5 duplicate rows (1 high-risk, 4 medium-risk duplicates) were **artificially injected into the raw test fixture** to verify that `deduplicate_data() -> drop_duplicates()` reliably detects and removes duplicate rows before splitting.
+  - **Sixty Missing Feature Cells:** Exactly 60 null values (12 missing cells in each of the 5 numerical feature columns, spanning 12 distinct rows) were **intentionally injected into the raw test fixture** to verify post-split, training-only median imputation (`fit_feature_imputation()` / `apply_feature_imputation()`) in `src/prepare_data.py`.
+- **Leakage-Free Fixture Cleaning Workflow (`src/prepare_data.py`):** Exact duplicates are removed first, the dataset is stratified-split (`70/15/15`, `random_state=42`) **before** any imputation, column medians are fitted strictly on the 8,400-row training partition, and those exact training medians are applied to the training, validation, and test partitions (exported to `data/processed/prepared/`), leaving the primary sealed `build_dataset.py` partitions and SHA-256 manifest in `data/processed/` intact. Note that runtime inference validation (`src/validate_data.py`) still enforces strict **reject-on-missing** semantics with zero runtime imputation.
 
 ### 4.3 Mandatory Volume Threshold Verification (>= 10,000 Records)
 - **Mandatory Course Guide Threshold:** $\ge 10,000$ valid student records.
@@ -143,37 +143,35 @@ The 5 observable indicators are generated by linear combinations of latent trait
 A baseline linear composite performance score is computed as:
 $$\text{Composite} = 0.35 \cdot \text{assessment\_pct} + 0.25 \cdot \text{assignment\_pct} + 0.20 \cdot \text{attendance\_pct} + 0.12 \cdot (\text{engagement\_score} \times 10) + 0.08 \cdot \text{prior\_performance\_pct}$$
 
-#### 4. Four Non-Linear Domain Interaction Penalties
-Real educational struggle is asymmetric and non-linear. Four domain penalties modify the composite score:
-1. **Compensatory Illusion (Unproductive Portal Cramming):** Students who exhibit high LMS portal clicks ($\text{engagement\_score} \ge 7.5$) but fail in-class assessments ($\text{assessment\_pct} < 45.0$).  
-   $\implies \text{Penalty} += 14.0$
-2. **Attendance Disengagement Spiral:** Attendance drops below $50.0\%$, creating compounding gaps and missed continuous assessments.  
-   $\implies \text{Penalty} += 16.0$
-3. **Prior Strength Breakdown:** High prior performance ($\ge 80.0\%$) fails to protect a student when attendance collapses below $55.0\%$.  
-   $\implies \text{Penalty} += 12.0$
-4. **Dual Coursework Collapse:** Severe concurrent failure in both continuous assessment and homework assignments ($< 48.0\%$).  
-   $\implies \text{Penalty} += 15.0$
+#### 4. Four Non-Linear Synthetic Interaction Penalties
+To ensure linear heuristics do not trivially achieve 100% accuracy, four synthetic interaction penalty rules modify the composite score:
+1. **Interaction Rule 1 (High Engagement / Low Assessment):** Synthetic records with high simulated engagement ($\text{engagement\_score} \ge 7.5$) and low assessment marks ($\text{assessment\_pct} < 45.0$) receive $\text{Penalty} += 14.0$.
+2. **Interaction Rule 2 (Low Attendance Penalty):** Synthetic records with `attendance_pct` below $50.0\%$ receive $\text{Penalty} += 16.0$.
+3. **Interaction Rule 3 (High Prior / Low Attendance):** Synthetic records with high prior performance ($\ge 80.0\%$) and low attendance ($< 55.0\%$) receive $\text{Penalty} += 12.0$.
+4. **Interaction Rule 4 (Dual Low Coursework):** Synthetic records with both assessment and assignment marks below $48.0\%$ receive $\text{Penalty} += 15.0$.
 
-#### 5. Unobserved External Life Hardship Noise
-Unpredictable external life events (health illness, family distress, financial shock) are simulated via zero-mean Gaussian noise:
+#### 5. Additive Gaussian Latent Disturbance
+Zero-mean Gaussian noise introduces stochastic threshold overlap:
 $$\eta \sim \mathcal{N}(0.0, 6.0)$$
 
-#### 6. Latent Effective Outcome & Ground-Truth Risk Labeling
-The final latent outcome score is:
-$$\text{Effective Outcome} = \text{Composite} - \sum \text{Penalties} + \eta$$
+#### 6. Latent Effective Score & Synthetic Risk Labeling
+The final synthetic latent score is:
+$$\text{Effective Score} = \text{Composite} - \sum \text{Penalties} + \eta$$
 
-The ground-truth `risk_label` is assigned via strict decision thresholds:
-- **$\text{Effective Outcome} < 52.0$** $\implies$ `risk_label` = **`high`** (Severe struggle / Intensive faculty intervention needed)
-- **$52.0 \le \text{Effective Outcome} < 68.0$** $\implies$ `risk_label` = **`medium`** (Emerging difficulty / Mentoring or study plan needed)
-- **$\text{Effective Outcome} \ge 68.0$** $\implies$ `risk_label` = **`low`** (On track / Monitor routine progress)
+*(Also assumed by the generator: `data/processed/protected_attributes.csv` is sampled independently from fixed marginal distributions uncoupled from $A$, $W$, and `risk_label`.)*
+
+The ground-truth `risk_label` is assigned via strict threshold cutoffs:
+- **$\text{Effective Score} < 52.0$** $\implies$ `risk_label` = **`high`** (Synthetic band 3: recommended for intensive faculty follow-up in UI tests)
+- **$52.0 \le \text{Effective Score} < 68.0$** $\implies$ `risk_label` = **`medium`** (Synthetic band 2: recommended for mentoring or study plan in UI tests)
+- **$\text{Effective Score} \ge 68.0$** $\implies$ `risk_label` = **`low`** (Synthetic band 1: routine monitoring in UI tests)
 
 ### 4.5 Exact Record Counts & Split Methodology
-Splits were constructed using stratified random sampling partitioned strictly across the target `risk_label` classes to prevent class imbalance drift (`random_state=42`):
+Splits were constructed using `sklearn.model_selection.train_test_split` partitioned strictly across the target `risk_label` classes (`random_state=42`) before any fixture imputation:
 
 | Dataset Partition | File Path | Exact Row Count | Percentage | Class Distribution (`low` / `medium` / `high`) | Purpose |
 |---|---|---|---|---|---|
-| **Raw Test Fixture** | `data/raw/student_performance_raw.csv` | 12,005 | — | 5,339 (44.47%) / 3,139 (26.15%) / 3,527 (29.38%) | Synthetic uncleaned test corpus with 60 missing cells & 5 duplicates |
-| **Cleaned Benchmark** | `data/processed/dataset.csv` | 12,000 | 100.0% | 5,339 (44.49%) / 3,135 (26.13%) / 3,526 (29.38%) | Deduplicated, median-imputed, schema-validated benchmark |
+| **Raw Test Fixture** | `data/raw/student_performance_raw.csv` | 12,005 | — | 5,339 (44.47%) / 3,139 (26.15%) / 3,527 (29.38%) | Synthetic uncleaned test fixture with 60 missing cells & 5 duplicates |
+| **Cleaned Benchmark** | `data/processed/dataset.csv` | 12,000 | 100.0% | 5,339 (44.49%) / 3,135 (26.13%) / 3,526 (29.38%) | Primary generated 12,000-row schema-validated benchmark (`build_dataset.py`) |
 | **Training Split** | `data/processed/train.csv` | 8,400 | 70.0% | 3,737 (44.49%) / 2,195 (26.13%) / 2,468 (29.38%) | Soft computing model training & parameter optimization |
 | **Validation Split** | `data/processed/val.csv` / `validation.csv` | 1,800 | 15.0% | 801 (44.50%) / 470 (26.11%) / 529 (29.39%) | Hyperparameter tuning & early-stopping checkpoints |
 | **Test Split** | `data/processed/test.csv` | 1,800 | 15.0% | 801 (44.50%) / 470 (26.11%) / 529 (29.39%) | Sealed test set for unseen model evaluation |

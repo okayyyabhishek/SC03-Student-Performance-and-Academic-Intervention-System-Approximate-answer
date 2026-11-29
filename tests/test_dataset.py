@@ -167,3 +167,79 @@ def test_non_circular_baseline_performance():
         f"Baseline accuracy ({accuracy:.4f}) is out of expected range [0.65, 0.85]. "
         "Accuracy >= 0.98 indicates circular label leakage."
     )
+
+
+def test_prepare_data_fits_imputation_only_on_train(tmp_path: Path):
+    """Verify prepare_data splits first and fits medians strictly on training rows."""
+    from src.prepare_data import FEATURE_COLUMNS, run_pipeline
+
+    rows = []
+    # Construct 30 synthetic rows with distinct split medians and known missing values:
+    # We'll rely on stratified split and then verify that missing values in val/test
+    # exactly match medians computed from the returned train split (not global medians).
+    raw_df = pd.read_csv(ROOT / "data" / "raw" / "student_performance_raw.csv")
+    result = run_pipeline(output_dir=tmp_path)
+
+    train_out = result["train"]
+    val_out = result["validation"]
+    test_out = result["test"]
+    fitted_medians = result["train_medians"]
+
+    # Check zero NaNs remain and expected split sizes
+    assert len(train_out) == 8400
+    assert len(val_out) == 1800
+    assert len(test_out) == 1800
+    assert train_out[FEATURE_COLUMNS].isna().sum().sum() == 0
+    assert val_out[FEATURE_COLUMNS].isna().sum().sum() == 0
+    assert test_out[FEATURE_COLUMNS].isna().sum().sum() == 0
+
+    # Verify val/test missing cells in raw fixture received train_medians, not global medians
+    dedup_raw = raw_df.drop_duplicates().reset_index(drop=True)
+    global_medians = dedup_raw[FEATURE_COLUMNS].median()
+    val_raw_rows = dedup_raw[dedup_raw["record_id"].isin(val_out["record_id"])]
+    val_merged = val_raw_rows.merge(val_out, on="record_id", suffixes=("_raw", "_imputed"))
+    for col in FEATURE_COLUMNS:
+        missing_mask = val_merged[f"{col}_raw"].isna()
+        if missing_mask.any():
+            imputed_vals = val_merged.loc[missing_mask, f"{col}_imputed"]
+            assert (imputed_vals == fitted_medians[col]).all()
+            if fitted_medians[col] != global_medians[col]:
+                assert not (imputed_vals == global_medians[col]).all()
+
+    # Deterministic synthetic fixture with extreme val/test values to catch leakage directly
+    synthetic_rows = []
+    for i in range(40):
+        label = "low" if i % 2 == 0 else "high"
+        synthetic_rows.append(
+            {
+                "record_id": f"SYN-{i + 1:03d}",
+                "attendance_pct": float(10 + (i % 5)),
+                "assessment_pct": float(20 + (i % 5)),
+                "assignment_pct": float(30 + (i % 5)),
+                "engagement_score": float(1 + (i % 3)),
+                "prior_performance_pct": float(40 + (i % 5)),
+                "risk_label": label,
+            }
+        )
+    syn_df = pd.DataFrame(synthetic_rows)
+    # Identify which rows train_test_split sends to val vs train and inject NaNs + outliers
+    from src.prepare_data import create_stratified_splits
+
+    tr_s, va_s, te_s = create_stratified_splits(syn_df)
+    va_ids = set(va_s["record_id"])
+    te_ids = set(te_s["record_id"])
+    # Skew non-missing val/test rows to ~99 and put NaN in one val row
+    first_va_id = next(iter(va_ids))
+    syn_df.loc[syn_df["record_id"].isin(va_ids | te_ids), "attendance_pct"] = 99.0
+    syn_df.loc[syn_df["record_id"] == first_va_id, "attendance_pct"] = float("nan")
+
+    syn_csv = tmp_path / "syn_raw.csv"
+    syn_df.to_csv(syn_csv, index=False)
+    syn_res = run_pipeline(raw_file=syn_csv, output_dir=tmp_path / "syn_out")
+    expected_train_median = tr_s["attendance_pct"].median()
+    imputed_va_val = syn_res["validation"].loc[
+        syn_res["validation"]["record_id"] == first_va_id, "attendance_pct"
+    ].iloc[0]
+    assert imputed_va_val == pytest.approx(expected_train_median)
+    assert imputed_va_val < 20.0, "Validation imputation leaked skewed val/test values"
+
